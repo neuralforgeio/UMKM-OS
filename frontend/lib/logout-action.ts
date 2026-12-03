@@ -8,6 +8,14 @@
 
 import { signOut } from "@/lib/auth";
 
-export async function logoutAction(): Promise<void> {
-  await signOut({ redirectTo: "/login" });
+// v1.10.0 run-16 SWITCH ACCOUNT: logout membawa email akun yang
+// keluar sebagai ?email= supaya halaman login langsung mem-pra-isi
+// akun itu (ganti akun = dua klik: Keluar -> Masuk).
+export async function logoutAction(formData?: FormData): Promise<void> {
+  const email = formData?.get("email");
+  const target =
+    typeof email === "string" && email.includes("@")
+      ? "/login?email=" + encodeURIComponent(email.trim().toLowerCase())
+      : "/login";
+  await signOut({ redirectTo: target });
 }

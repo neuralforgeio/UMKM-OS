@@ -17,42 +17,22 @@ type Claims struct {
 	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Role   string `json:"role"`
-	// SessionID (v2.2.0 Gerbang Developer): pengenal acak sesi login
-	// yang barisnya hidup di tabel sessions. Token klasik tak bisa
-	// ditarik sebelum kadaluarsa; dengan sid, RequireAuth cukup
-	// memeriksa barisnya masih hidup - menendang sesi dari konsol
-	// developer mencabut token secara instan.
+	// SessionID (v2.2.0): pengenal acak sesi login yang barisnya
+	// hidup di tabel sessions. RequireAuth memeriksa barisnya masih
+	// hidup — tendang sesi dari konsol developer mencabut token
+	// secara instan (audit run-16 T2).
 	SessionID string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
-// SidBaru: 16 byte acak dienkodeks heksadesimal (32 karakter) —
-// cukup unik untuk sesi login, tidak bisa ditebak dari token lain.
-func SidBaru() string {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		// crypto/rand tidak boleh gagal di Linux; fallback waktu
-		// tetap memberi keunikan praktis untuk sesi.
-		return fmt.Sprintf("%x%d", time.Now().UnixNano(), time.Now().Unix())
-	}
-	return hex.EncodeToString(b)
-}
-
 // GenerateToken membuat token HS256 yang berisi identitas user.
 func GenerateToken(userID int64, name, email, role string) (string, error) {
-	return GenerateTokenSession(userID, name, email, role, "")
-}
-
-// GenerateTokenSession (v2.2.0): GenerateToken + sid sesi. Dipisah
-// agar pemanggil lama (uji unit tanpa DB) tetap sederhana.
-func GenerateTokenSession(userID int64, name, email, role, sid string) (string, error) {
 	now := time.Now()
 	claims := Claims{
-		UserID:    userID,
-		Name:      name,
-		Email:     email,
-		Role:      role,
-		SessionID: sid,
+		UserID: userID,
+		Name:   name,
+		Email:  email,
+		Role:   role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   fmt.Sprintf("%d", userID),
 			Issuer:    "umkm-os-backend",
@@ -77,4 +57,34 @@ func ParseToken(tokenString string) (*Claims, error) {
 		return nil, fmt.Errorf("token tidak valid")
 	}
 	return claims, nil
+}
+
+// GenerateTokenSession membuat token yang TERIKAT baris sesi (sid) —
+// dipakai Login sejak v2.2.0. Token ber-sid hanya berharga selama
+// baris sessions.revoked_at masih NULL (dicek RequireAuth).
+func GenerateTokenSession(userID int64, name, email, role, sid string) (string, error) {
+	now := time.Now()
+	claims := Claims{
+		UserID:    userID,
+		Name:      name,
+		Email:     email,
+		Role:      role,
+		SessionID: sid,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   fmt.Sprintf("%d", userID),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(time.Duration(config.JWTExpiresHours()) * time.Hour)),
+			Issuer:    "umkm-os",
+		},
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(config.JWTSecret()))
+}
+
+// SidBaru: pengenal sesi acak (32 hex) — kolom sessions.id.
+func SidBaru() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }

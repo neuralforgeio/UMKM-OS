@@ -44,9 +44,9 @@ func RefundTransaction(w http.ResponseWriter, r *http.Request) {
 		_ = Decode(r, &req) // body tanpa alasan diperlakukan kosong
 	}
 	reason := strings.TrimSpace(req.Reason)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte —
-	// potongan byte bisa membelah karakter non-ASCII sehingga INSERT
-	// Postgres gagal (invalid byte sequence for encoding UTF8).
+	// PotongRune: potong per karakter, bukan per byte — alasan
+	// ber-emoji/em-dash tidak boleh terbelah jadi UTF-8 rusak
+	// (bug produksi GitHub issues: Postgres menolak invalid byte).
 	reason = textutil.PotongRune(reason, 120)
 
 	ctx := r.Context()

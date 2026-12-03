@@ -12,6 +12,7 @@ import { TabProses } from "./tab-proses";
 import { TabTerminal } from "./tab-terminal";
 import { TabEnv } from "./tab-env";
 import { TabNet } from "./tab-net";
+import { TabPerkakas } from "./tab-perkakas";
 import { TabServer } from "./tab-server";
 
 export const instant = false;
@@ -45,7 +46,8 @@ export default async function ShellPage() {
         proses={<TabProses goToken={session?.user?.goToken ?? ""} />}
         terminal={<TabTerminal goToken={session?.user?.goToken ?? ""} />}
         env={<TabEnv goToken={session?.user?.goToken ?? ""} />}
-        net={<TabNet goToken={session?.user?.goToken ?? ""} />}
+        net={<TabNet />}
+        perkakas={<TabPerkakas goToken={session?.user?.goToken ?? ""} />}
         server={<TabServer goToken={session?.user?.goToken ?? ""} />}
       />
     </AppShell>

@@ -28,6 +28,7 @@ import { createPortal } from "react-dom";
 import {
   ChevronDown,
   LogOut,
+  UserRoundCog,
   Palette,
   UserRound,
 } from "lucide-react";
@@ -226,6 +227,20 @@ export function UserMenu({
             </nav>
 
             <div className="border-t border-slate-100 p-1.5 dark:border-slate-800">
+              {/* v1.10.0 run-16 SWITCH ACCOUNT: keluar + pra-isi email
+                  ini di halaman login; daftar akun lain tinggal satu
+                  klik chip (lihat lib/akun-tersimpan.ts). */}
+              <form action={logoutAction}>
+                <input type="hidden" name="email" value={user?.email ?? ""} />
+                <button
+                  type="submit"
+                  role="menuitem"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+                >
+                  <UserRoundCog className="h-4 w-4" />
+                  Ganti Akun
+                </button>
+              </form>
               {/* Server action (lib/logout-action) — cookie sesi dibuang di
                   server lalu dilempar ke /login, sama dengan tombol Keluar
                   lama, kini jadi satu pintu di semua halaman. */}

@@ -1,9 +1,9 @@
 "use client";
 // Interaksi halaman detail (layar kurir).
-import { DialogKonfirmasi } from "@/components/dialog";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "@/components/handover/signature-pad";
+import { DialogKonfirmasi } from "@/components/dialog";
 import { claimDelivered, confirmHandoverInApp } from "../actions";
 
 export function ConfirmInAppForm({ transactionId }: { transactionId: string }) {
@@ -12,7 +12,6 @@ export function ConfirmInAppForm({ transactionId }: { transactionId: string }) {
   const [buyerName, setBuyerName] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dialogAntar, setDialogAntar] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function submit() {
@@ -70,15 +69,10 @@ export function ClaimDeliveredButton({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [dialogAntar, setDialogAntar] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [tanyaKlaim, setTanyaKlaim] = useState(false);
 
   function submit() {
-    setDialogAntar(true);
-  }
-
-  function submitBetul() {
-    setDialogAntar(false);
     setError(null);
     startTransition(async () => {
       const res = await claimDelivered({ transactionId });
@@ -89,19 +83,8 @@ export function ClaimDeliveredButton({
 
   return (
     <div className="space-y-1">
-      <DialogKonfirmasi
-        judul="Tandai SUDAH DIANTAR?"
-        pesan="Tanpa tanda tangan pembeli, bukti hanya klaim kurir (lemah). Kalau pembeli bisa tanda tangan, pakai tombol atas."
-        teksTombol="Ya, tandai diantar"
-        merah
-        buka={dialogAntar}
-        onClose={(h) => {
-          if (h.yakin) submitBetul();
-          else setDialogAntar(false);
-        }}
-      />
       <button
-        onClick={submit}
+        onClick={() => setTanyaKlaim(true)}
         disabled={pending}
         className="w-full rounded-lg border border-amber-500 px-4 py-2.5 text-sm font-semibold text-amber-700 dark:text-amber-300 disabled:opacity-50"
       >
@@ -110,6 +93,19 @@ export function ClaimDeliveredButton({
           : "Sudah Diantar — Klaim Kurir (tanpa tanda tangan)"}
       </button>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {/* DialogKonfirmasi (v2.7.1): pengganti window.confirm bawaan browser —
+          dialog aplikasi, bukan dialog native yang memblokir UI. */}
+      <DialogKonfirmasi
+        buka={tanyaKlaim}
+        onClose={({ yakin }) => {
+          setTanyaKlaim(false);
+          if (yakin) submit();
+        }}
+        judul="Tandai sudah diantar?"
+        pesan="Tanpa tanda tangan pembeli, buktinya hanya klaim kurir (lemah). Kalau pembeli bisa tanda tangan, pakai tombol atas."
+        teksTombol="Ya, klaim kurir"
+        merah={false}
+      />
     </div>
   );
 }

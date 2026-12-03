@@ -30,6 +30,7 @@ describe("navSectionsForRole, menu sidebar per peran", () => {
     expect(href).toEqual(
       [
         "/owner",
+        "/owner/analitik",
         "/owner/assistant",
         "/owner/products",
         "/owner/settings",
@@ -54,16 +55,42 @@ describe("navSectionsForRole, menu sidebar per peran", () => {
 
   it("DEVELOPER melihat konsolnya, bukan menu owner", () => {
     const bagian = navSectionsForRole("DEVELOPER");
-    // sejak 1.5.0 ada 2 seksi: Konsol Developer + Gerbang Developer
+    // v1.10.1: dua bagian — Konsol Developer + Gerbang Developer.
     expect(bagian).toHaveLength(2);
     expect(bagian[0].title).toBe("Konsol Developer");
-    const href = bagian.flatMap((b) => b.items).map((i) => i.href);
+    const href = bagian[0].items.map((i) => i.href);
     expect(href).toContain("/dev");
     expect(href).toContain("/dev/users");
     expect(href).toContain("/dev/logs");
-    // 1.5.0+ gerbang developer: UMKM2Shell & kawan-kawan
-    expect(href).toContain("/dev/shell");
     expect(href).not.toContain("/owner");
+  });
+
+  it("DEVELOPER juga melihat bagian Gerbang Developer (v1.10.1 dipulihkan)", () => {
+    const bagian = navSectionsForRole("DEVELOPER");
+    expect(bagian).toHaveLength(2);
+    const gerbang = bagian.find((b) => b.title === "Gerbang Developer");
+    expect(gerbang).toBeDefined();
+    const href = gerbang!.items.map((i) => i.href);
+    expect(href).toEqual([
+      "/dev/ops",
+      "/dev/sql",
+      "/dev/sessions",
+      "/dev/flags",
+      "/dev/settings",
+      "/dev/metrics",
+    ]);
+    // rute konsol SQL dan operasional harus aktif-berbatas-slash
+    expect(activeNavHref("/dev/sql", "DEVELOPER")).toBe("/dev/sql");
+    expect(activeNavHref("/dev/ops", "DEVELOPER")).toBe("/dev/ops");
+    expect(sectionTitleFor("/dev/sql", "DEVELOPER")).toBe("Gerbang Developer");
+  });
+
+  it("OWNER punya menu Analitik dengan ikon activity", () => {
+    const analitik = navSectionsForRole("OWNER")
+      .flatMap((b) => b.items)
+      .find((i) => i.href === "/owner/analitik");
+    expect(analitik?.label).toBe("Analitik");
+    expect(analitik?.icon).toBe("activity");
   });
 
   it("peran tak dikenal mendapat menu kosong, bukan melempar", () => {

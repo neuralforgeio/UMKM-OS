@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -21,6 +22,10 @@ type LoginRequest struct {
 }
 
 // POST /api/v1/auth/login
+// penjagaLogin (v2.7.0 run-16 audit T1): pembatas percobaan login
+// per email+IP — brute force password diblokir dengan tunda mundur.
+var penjagaLogin = auth.PenjagaLoginBaru()
+
 func Login(w http.ResponseWriter, r *http.Request) {
 	ip := middleware.ClientIP(r)
 
@@ -31,6 +36,14 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Email == "" || req.Password == "" {
 		Err(w, http.StatusBadRequest, "Email dan password wajib diisi")
+		return
+	}
+
+	// v2.7.0 audit T1: cek penjaga SEBELUM menyentuh database —
+	// email terdaftar/tidak tidak boleh dibedakan percobaannya.
+	if boleh, tunda := penjagaLogin.Izinkan(req.Email, ip, time.Now()); !boleh {
+		logger.Warn("Login diblokir penjaga: email=%s ip=%s tunda=%s", req.Email, ip, tunda)
+		Err(w, http.StatusTooManyRequests, auth.PesanTunda(tunda))
 		return
 	}
 
@@ -48,11 +61,13 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		} else {
 			logger.Error("Login gagal: email=%s ip=%s alasan=kesalahan database: %v", req.Email, ip, err)
 		}
+		penjagaLogin.CatatGagal(req.Email, ip, time.Now())
 		Err(w, http.StatusUnauthorized, "Email atau password salah")
 		return
 	}
 	if !auth.CheckPassword(hash, req.Password) {
 		logger.Warn("Login gagal: email=%s ip=%s alasan=password salah", req.Email, ip)
+		penjagaLogin.CatatGagal(req.Email, ip, time.Now())
 		Err(w, http.StatusUnauthorized, "Email atau password salah")
 		return
 	}
@@ -66,7 +81,11 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	// tabel sessions (sid acak); token menggendong sid itu sehingga
 	// RequireAuth bisa memeriksa sesi masih hidup — menendang sesi
 	// dari konsol developer mencabut token ini secara instan.
-	sid := auth.SidBaru()
+	sid, errSid := auth.SidBaru()
+	if errSid != nil {
+		Err(w, http.StatusInternalServerError, "Gagal membuat sesi login")
+		return
+	}
 	token, err := auth.GenerateTokenSession(id, name, email, role, sid)
 	if err != nil {
 		logger.Error("Gagal membuat token untuk user #%d: %v", id, err)
@@ -77,13 +96,21 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	// v2.4.1: potong per RUNE (user_agent bisa berisi karakter
 	// non-ASCII dari browser ponsel; potongan byte membelah UTF-8).
 	ua = textutil.PotongRune(ua, 300)
-	_, _ = db.Pool.Exec(r.Context(),
+	// v2.7.0 audit T2 (follow-up): kegagalan INSERT sesi HARUS gagalkan
+	// login — tanpa baris sesi, RequireAuth akan menolak token yang
+	// baru saja terbit ("Sesi telah dicabut" menyesatkan pengguna).
+	if _, errSesi := db.Pool.Exec(r.Context(),
 		`INSERT INTO sessions (id, user_id, token_id, ip, user_agent, expires_at)
 		 VALUES ($1, $2, $3, $4, $5, NOW() + ($6 || ' hours')::INTERVAL)`,
-		sid, id, token[:16], ip, ua, strconv.Itoa(config.JWTExpiresHours()))
+		sid, id, token[:16], ip, ua, strconv.Itoa(config.JWTExpiresHours())); errSesi != nil {
+		logger.Error("Login gagal mencatat sesi (user %d): %v", id, errSesi)
+		Err(w, http.StatusInternalServerError, "Gagal membuat sesi login — coba beberapa saat lagi")
+		return
+	}
 
 	LogAudit(r, id, "LOGIN", "user", id, "")
 
+	penjagaLogin.CatatSukses(req.Email, ip, time.Now())
 	logger.Success("Login berhasil: %s (user #%d, role=%s) ip=%s", email, id, role, ip)
 
 	// v1.7.0: versi foto ikut terkirim supaya sesi frontend tahu

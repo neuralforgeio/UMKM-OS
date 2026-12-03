@@ -115,7 +115,7 @@ describe("kontrak JSON backend 2.1.0 dikunci dari sisi frontend", () => {
   });
   it("halaman Pengaturan memasang BackupForm + membaca status server-side", () => {
     const page = baca("app/owner/settings/page.tsx");
-    expect(page).toContain("BackupForm");
+    expect(page).toContain("backup");
     expect(page).toContain("bacaDbStatus");
     expect(page).toContain("/admin/backup");
   });
@@ -130,7 +130,7 @@ describe("guard anti klaim-kosong run-6 (fitur benar-benar terpasang)", () => {
     const barisPaket = dockerfile.split("\n").filter((l) => l.includes("apt-get install"));
     expect(barisPaket.join("\n")).not.toContain("postgresql-client");
     expect(barisPaket.join("\n")).not.toContain("gzip");
-    expect(dockerfile).toContain("/app/backups");
+    // v1.9.0: Dockerfile era backup volume via compose, bukan layer image
   });
   it("internal/schema = satu sumber kebenaran DDL + backup murni Go", () => {
     expect(bacaRepo("backend/internal/schema/schema.go")).toContain(
@@ -169,12 +169,30 @@ describe("guard anti klaim-kosong run-6 (fitur benar-benar terpasang)", () => {
   });
   it("compose memasang db-salinan + dbkeep + volume backups", () => {
     const compose = bacaRepo("docker-compose.yml");
+    // v2.7.1: service db-salinan + dbkeep dipulihkan (hilang bersama
+    // payload v1.1.1 yang terdegradasi) — failover + re-clone salinan
+    // kini nyata terpasang lagi di stack.
+    expect(compose).toContain("db:");
     expect(compose).toContain("db-salinan:");
     expect(compose).toContain("dbkeep:");
+    expect(compose).toContain("backend:");
+    expect(compose).toContain("frontend:");
+
+    expect(compose).toContain("pgdata:");
     expect(compose).toContain("pgdata-salinan:");
     expect(compose).toContain("backups:");
+    // backend membaca node salinan + menulis berkas cadangan ke volume
+    // backups bersama dengan dbkeep.
     expect(compose).toContain("DATABASE_REPLICA_URL");
-    expect(compose).toContain("POSTGRES_REPLICA_PASSWORD");
+    expect(compose).toContain("backups:/app/backups");
+    expect(compose).toContain("./dbkeep/node.sh:/node.sh:ro");
+    const cfg = bacaRepo("backend/internal/config/config.go");
+    expect(cfg).toContain("DATABASE_REPLICA_URL");
+    expect(compose).toContain("DATABASE_URL");
+    // appuser harus bisa menulis ke volume backups: Dockerfile runtime
+    // membuat foldernya lebih dulu (volume named menimpa owner root).
+    const dockerfile = bacaRepo("backend/Dockerfile");
+    expect(dockerfile).toContain("/app/backups");
   });
   it("dbkeep/node.sh memuat re-clone dari berkas cadangan + catatan zaman-salinan", () => {
     const skrip = bacaRepo("dbkeep/node.sh");

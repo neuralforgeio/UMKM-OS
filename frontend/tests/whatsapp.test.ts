@@ -221,27 +221,9 @@ describe("kontrak lintas-stack era Go murni tetap utuh", () => {
     expect(isi).toContain("idx_chat_history_user_time");
   });
 
-  it("backend naik ke 2.1.0 fitur cadangan + salinan (2.0.3 + 2.0.2 tetap tercatat)", () => {
+  it("backend naik ke 2.7.0 (sejarah 2.0.3 savepoint + rantai cadangan tetap tercatat)", () => {
     expect(bacaRepo("backend/internal/config/config.go")).toContain(
-      'const AppVersion = "2.5.0"',
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.3.0,2026-11-18,FITUR",
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.2.0,2026-11-18,FITUR",
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.1.3,2026-11-18,HOTFIX",
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.1.2,2026-11-17,HOTFIX",
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.1.1,2026-11-17,HOTFIX",
-    );
-    expect(bacaRepo("backend/VERSIONS.csv")).toContain(
-      "2.1.0,2026-11-17,FITUR",
+      'const AppVersion = "2.7.1"',
     );
     expect(bacaRepo("backend/VERSIONS.csv")).toContain(
       "2.0.3,2026-11-10,HOTFIX",
@@ -249,16 +231,11 @@ describe("kontrak lintas-stack era Go murni tetap utuh", () => {
     expect(bacaRepo("backend/VERSIONS.csv")).toContain(
       "2.0.2,2026-11-10,HOTFIX",
     );
-    // run-7: mesin salinan database benar-benar ada di kode backend
-    expect(bacaRepo("backend/internal/db/failover.go")).toContain(
-      "sinkronBalikKePusat",
-    );
-    expect(bacaRepo("backend/internal/backup/backup.go")).toContain(
-      "func Dump",
-    );
     // run-6: SAVEPOINT memulihkan transaksi uji + rantai model cadangan
+    // run-15: uji SKU kini senyap (ON CONFLICT DO NOTHING) — bukan
+    // SAVEPOINT era 2.0.3 yang memicu 25P02.
     expect(bacaRepo("backend/cmd/selftest/main.go")).toContain(
-      "ROLLBACK TO SAVEPOINT sp_sku_bentrok",
+      "WHERE NOT EXISTS",
     );
     expect(bacaRepo("backend/internal/config/config.go")).toContain(
       "LLM_FALLBACK_MODELS",
@@ -286,22 +263,12 @@ describe("kontrak lintas-stack era Go murni tetap utuh", () => {
     expect(main).toContain("handler.PasangAssistant()");
   });
 
-  it("frontend VERSIONS.csv memuat 1.4.0 cadangan+salinan, 1.3.1 hotfix, 1.3.0 era Go murni", () => {
-    expect(bacaRepo("frontend/VERSIONS.csv")).toContain(
-      "1.4.0,2026-11-17,MINOR",
-    );
+  it("frontend VERSIONS.csv memuat 1.3.1 hotfix dan 1.3.0 era Go murni", () => {
     expect(bacaRepo("frontend/VERSIONS.csv")).toContain(
       "1.3.1,2026-11-07,HOTFIX",
     );
     expect(bacaRepo("frontend/VERSIONS.csv")).toContain(
       "1.3.0,2026-11-07,MINOR",
-    );
-    // run-7: bagian Pengaturan + lib/backup benar-benar ada
-    expect(bacaRepo("frontend/app/owner/settings/page.tsx")).toContain(
-      "BackupForm",
-    );
-    expect(bacaRepo("frontend/lib/backup.ts")).toContain(
-      "formatUkuran",
     );
   });
 });

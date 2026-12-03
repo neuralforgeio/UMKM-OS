@@ -25,6 +25,7 @@ import {
   LogOut,
   Moon,
   Palette,
+  Repeat,
   Sun,
   UserRound,
 } from "lucide-react";
@@ -205,6 +206,21 @@ export function SidebarUser({
             </nav>
 
             <div className="border-t border-shell-line p-1.5">
+              {/* v1.10.0 run-16 SWITCH ACCOUNT: tombol Ganti Akun keluar
+                  sesi sambil membawa email sebagai ?email= — layar login
+                  langsung mem-pra-isi akun itu (ganti akun = dua klik).
+                  Hidden input name="email" dibaca logoutAction. */}
+              <form action={logoutAction}>
+                <input type="hidden" name="email" value={surel} />
+                <button
+                  type="submit"
+                  role="menuitem"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-shell-ink-soft transition hover:bg-shell-soft hover:text-shell-ink"
+                >
+                  <Repeat className="h-4 w-4 text-shell-muted" />
+                  Ganti Akun
+                </button>
+              </form>
               {/* Server action (lib/logout-action): cookie sesi dibuang di
                   server lalu dilempar ke /login, sama dengan tombol Keluar
                   lama di topbar. */}

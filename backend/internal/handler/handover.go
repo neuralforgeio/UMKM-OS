@@ -239,7 +239,8 @@ func MarkServed(w http.ResponseWriter, r *http.Request) {
 	}
 	req := decodeHandoverBody(w, r)
 	note := strings.TrimSpace(req.Note)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte.
+	// PotongRune: catatan bebas pengguna — potong per karakter supaya
+	// emoji/em-dash tidak terbelah jadi UTF-8 rusak (bug produksi).
 	note = textutil.PotongRune(note, 200)
 
 	ctx := r.Context()
@@ -337,7 +338,7 @@ func ConfirmHandover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	buyerName := strings.TrimSpace(req.BuyerName)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte.
+	// PotongRune: nama pembeli bebas — potong per karakter (bug UTF-8).
 	buyerName = textutil.PotongRune(buyerName, 40)
 
 	ctx := r.Context()
@@ -418,7 +419,7 @@ func ClaimDelivered(w http.ResponseWriter, r *http.Request) {
 	}
 	req := decodeHandoverBody(w, r)
 	note := strings.TrimSpace(req.Note)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte.
+	// PotongRune: catatan bebas pengguna — potong per karakter (bug UTF-8).
 	note = textutil.PotongRune(note, 200)
 
 	ctx := r.Context()
@@ -596,7 +597,7 @@ func PublicReceipt(w http.ResponseWriter, r *http.Request) {
     ORDER BY created_at DESC LIMIT 1`, t.ID).
 		Scan(&confirmMethod, &buyerName, &signatureData)
 
-	OK(w, map[string]interface{}{
+	kirim := map[string]interface{}{
 		"mode":                  mode,
 		"receipt_no":            t.ReceiptNo,
 		"claim_code":            t.ClaimCode,
@@ -612,7 +613,17 @@ func PublicReceipt(w http.ResponseWriter, r *http.Request) {
 		"confirm_method":        confirmMethod,
 		"buyer_name":            buyerName,
 		"signature_data":        signatureData,
-	})
+	}
+	// Struk yang dibuka lewat NOMOR STRUK (mode readonly) tidak
+	// boleh membocorkan kode klaim — kode itu kunci konfirmasi
+	// kuat milik pembeli. Hanya mode interactive (dibuka lewat
+	// kode klaim itu sendiri) yang boleh menerimanya kembali.
+	if mode == "interactive" {
+		kirim["claim_code"] = t.ClaimCode
+	} else {
+		delete(kirim, "claim_code")
+	}
+	OK(w, kirim)
 }
 
 // POST /api/v1/public/receipt/{code}/confirm — konfirmasi KUAT dari HP
@@ -626,7 +637,7 @@ func PublicConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	buyerName := strings.TrimSpace(req.BuyerName)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte.
+	// PotongRune: nama pembeli bebas — potong per karakter (bug UTF-8).
 	buyerName = textutil.PotongRune(buyerName, 40)
 
 	ctx := r.Context()
@@ -687,7 +698,7 @@ func PublicDispute(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(strings.TrimSpace(chi.URLParam(r, "code")))
 	req := decodeHandoverBody(w, r)
 	reason := strings.TrimSpace(req.Reason)
-	// v2.4.1 (bug UTF-8 produksi): potong per RUNE, bukan byte.
+	// PotongRune: alasan pembatalan — potong per karakter (bug UTF-8).
 	reason = textutil.PotongRune(reason, 200)
 
 	ctx := r.Context()

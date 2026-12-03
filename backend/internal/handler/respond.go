@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 )
 
@@ -17,6 +18,11 @@ type Envelope struct {
 type APIError struct {
 	Message string `json:"message"`
 }
+
+// batasBacaTubuh: semua Decode dibatasi 1 MB supaya tubuh permintaan
+// raksasa (mis. gambar tanda tangan base64 yang salah kirim) ditolak
+// di pintu, bukan menggembungkan memori proses kasir.
+const batasBacaTubuh = 1 << 20
 
 func JSON(w http.ResponseWriter, status int, v interface{}) {
 	w.WriteHeader(status)
@@ -36,5 +42,15 @@ func Err(w http.ResponseWriter, status int, msg string) {
 }
 
 func Decode(r *http.Request, v interface{}) error {
-	return json.NewDecoder(r.Body).Decode(v)
+	// r.Response wajib non-nil agar MaxBytesReader bisa menutup koneksi
+	// saat tubuh melebihi batas; pemanggil cukup membaca error dari
+	// Decode.
+	tubuh := http.MaxBytesReader(nil, r.Body, batasBacaTubuh)
+	return json.NewDecoder(tubuh).Decode(v)
+}
+
+// BacaTubuhTerbatas: untuk handler yang butuh bytes mentah (mis. unggahan
+// foto) dengan batasnya sendiri — bukan pintu Decode JSON.
+func BacaTubuhTerbatas(w http.ResponseWriter, r *http.Request, maks int64) ([]byte, error) {
+	return io.ReadAll(http.MaxBytesReader(w, r.Body, maks))
 }

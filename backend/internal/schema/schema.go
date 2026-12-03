@@ -358,3 +358,62 @@ func namaTabelDariDDL(stmt string) (string, bool) {
 	}
 	return "", false
 }
+
+// KolomDiharapkan: tabel aplikasi -> daftar kolom menurut teks
+// Pernyataan (kolom CREATE TABLE + ADD COLUMN). Dipakai konsol
+// perkakas ("cek drift skema", v1.9.0): dibandingkan dengan kolom
+// nyata di information_schema memakai shell.BandingkanSkema, sehingga
+// kolom yang migrasinya belum berjalan langsung ketahuan. Turunan dari
+// teks DDL yang sama — bukan daftar tangan yang bisa saling melenceng.
+func KolomDiharapkan() map[string][]string {
+	hasil := map[string][]string{}
+	tambah := func(tabel, kolom string) {
+		for _, k := range hasil[tabel] {
+			if k == kolom {
+				return
+			}
+		}
+		hasil[tabel] = append(hasil[tabel], kolom)
+	}
+	for _, stmt := range Pernyataan {
+		if nama, ok := namaTabelDariDDL(stmt); ok {
+			awal := strings.Index(stmt, "(")
+			akhir := strings.LastIndex(stmt, ")")
+			if awal < 0 || akhir <= awal {
+				continue
+			}
+			for _, baris := range strings.Split(stmt[awal+1:akhir], "\n") {
+				baris = strings.TrimSpace(baris)
+				if baris == "" || strings.HasPrefix(baris, "--") {
+					continue
+				}
+				kata := strings.SplitN(baris, " ", 2)[0]
+				switch strings.ToUpper(kata) {
+				case "PRIMARY", "UNIQUE", "CONSTRAINT", "CHECK", "FOREIGN", "EXCLUDE":
+					continue // batasan tingkat tabel, bukan kolom
+				}
+				tambah(nama, kata)
+			}
+			continue
+		}
+		sisa, ok := strings.CutPrefix(stmt, "ALTER TABLE ")
+		if !ok {
+			continue
+		}
+		sisa = strings.TrimSpace(sisa)
+		i := strings.IndexAny(sisa, " \n\t")
+		if i < 0 {
+			continue
+		}
+		nama, sisa := sisa[:i], strings.TrimSpace(sisa[i:])
+		if !strings.HasPrefix(sisa, "ADD COLUMN ") {
+			continue
+		}
+		sisa = strings.TrimSpace(strings.TrimPrefix(sisa, "ADD COLUMN "))
+		sisa = strings.TrimSpace(strings.TrimPrefix(sisa, "IF NOT EXISTS "))
+		if kolom := strings.SplitN(sisa, " ", 2)[0]; kolom != "" {
+			tambah(nama, kolom)
+		}
+	}
+	return hasil
+}

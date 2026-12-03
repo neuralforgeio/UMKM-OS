@@ -2,11 +2,9 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
-	"runtime"
 	"syscall"
 	"time"
 
@@ -25,12 +23,9 @@ import (
 	"github.com/neuralforgeio/internal/handler"
 	"github.com/neuralforgeio/internal/logger"
 	"github.com/neuralforgeio/internal/middleware"
-	"github.com/neuralforgeio/internal/shell"
 )
 
 func main() {
-	// v2.2.0: waktu boot untuk /admin/health (uptime proses).
-	handler.MulaiServer = time.Now()
 	logger.Success("=== UMKM-OS Backend API v%s ===", config.AppVersion)
 	logger.Info("Mode development lokal — log harian aktif")
 
@@ -43,55 +38,23 @@ func main() {
 	// store Mode Developer (PIN + laporan proaktif).
 	handler.PasangAssistant()
 
-	// RUN-7 — CADANGAN DATA + SALINAN DATABASE. Semua loop latar
-	// belakang (pelaporan AI developer, backup otomatis, pemantauan
-	// failover) berbagi SATU saluran berhenti supaya Ctrl+C
-	// memulangkan semuanya sekaligus.
-	bersambung := make(chan struct{})
-	defer close(bersambung)
+	// Pelaporan PROAKTIF AI Developer (loop latar belakang tiap
+	// interval; saklar darurat OSCAR_DEV_PROACTIVE=0).
+	devStop := make(chan struct{})
+	defer close(devStop)
+	go ai.Dev.ProactiveLoop(devStop)
 
-	// Sinkron balik: db memanggil backup lewat fungsi suntikan ini
-	// (db tidak mengimpor backup — tidak ada dependensi melingkar).
-	db.PasangSinkron(func(dari, ke string) error {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		return backup.SinkronBalik(ctx, dari, ke)
-	})
-
-	// Pemantauan salinan (DATABASE_REPLICA_URL kosong = satu-node lama,
-	// tanpa loop) + backup otomatis (BACKUP_INTERVAL_SECONDS 0 = mati).
-	db.PasangSalinan(bersambung, config.DatabaseReplicaURL())
-	go backup.Loop(bersambung, config.BackupDir(), db.URLAktif(),
-		time.Duration(config.BackupIntervalSeconds())*time.Second, config.BackupKeep())
-
-	go ai.Dev.ProactiveLoop(bersambung)
-
-	// UMKM2SHELL v2.4.0 (run-13): penjara filesystem + integrasi
-	// kesehatan server. SHELL_JAIL_ROOT membatasi seluruh operasi
-	// berkas & perintah shell; default = direktori kerja.
-	if akar := config.Get("SHELL_JAIL_ROOT", ""); akar != "" {
-		shell.JailRoot = akar
-	}
-	if t := config.GetInt("SHELL_CMD_TIMEOUT_S", 20); t > 0 {
-		shell.CmdTimeoutDetik = t
-	}
-	shell.PasangDBPing(func(ctx context.Context) error {
-		if db.Pool == nil {
-			return fmt.Errorf("pool belum siap")
-		}
-		return db.Pool.Ping(ctx)
-	})
-	shell.PasangGoroutine(func() int { return runtime.NumGoroutine() })
-
-	// Sampler prediksi down: titik metrik tiap 5 detik ke ring
-	// (maks 360 = 30 menit) untuk regresi linear PrediksiDown.
-	go func() {
-		tik := time.NewTicker(5 * time.Second)
-		defer tik.Stop()
-		for range tik.C {
-			shell.CatatSampelOtomatis()
-		}
-	}()
+	// SALINAN DATABASE + CADANGAN OTOMATIS (run-7): satu kanal berhenti
+	// untuk semua loop latar. Sinkron balik disuntik dari sini supaya
+	// paket db tidak mengimpor paket backup (dependensi melingkar).
+	// DATABASE_REPLICA_URL kosong = mode satu-node: PasangSalinan langsung
+	// pulang tanpa loop kesehatan, cadangan tetap jalan.
+	berhenti := make(chan struct{})
+	defer close(berhenti)
+	db.PasangSinkron(sinkronBalikAman)
+	db.PasangSalinan(berhenti, config.DatabaseReplicaURL())
+	go loopCadanganOtomatis(berhenti,
+		time.Duration(config.BackupIntervalSeconds())*time.Second)
 
 	r := chi.NewRouter()
 
@@ -197,6 +160,23 @@ func main() {
 			priv.Get("/verify/lookup", handler.VerifyLookup)
 
 			priv.Get("/reports/dashboard", handler.Dashboard)
+
+			// Perkakas kasir (v1.9.0): parkir transek, split bill,
+			// validasi diskon/keranjang, struk digital, quick keys,
+			// scan barcode. Dipanggil panel POS lewat proxy /api/go
+			// dengan token KASIR — karena itu di grup ini (semua
+			// peran ter-login), bukan grup owner/mgr.
+			priv.Route("/kasir", func(ks chi.Router) {
+				ks.Post("/parkir", handler.KasirParkirSimpan)
+				ks.Get("/parkir", handler.KasirParkirDaftar)
+				ks.Delete("/parkir/{id}", handler.KasirParkirAmbil)
+				ks.Post("/split-bill", handler.KasirSplitBill)
+				ks.Post("/diskon-validasi", handler.KasirDiskonValidasi)
+				ks.Post("/validasi-keranjang", handler.KasirValidasiKeranjang)
+				ks.Get("/struk-digital", handler.KasirStrukDigital)
+				ks.Get("/quick-keys", handler.KasirQuickKeys)
+				ks.Get("/barcode/{kode}", handler.KasirBarcodeLookup)
+			})
 		})
 
 		// Khusus OWNER & DEVELOPER (era pra-multi-outlet — 1.1.0
@@ -252,15 +232,29 @@ func main() {
 			// spreadsheet dari Pengaturan).
 			mgr.Get("/audit-logs", handler.ListAuditLogs)
 
-			// RUN-7 — cadangan data + salinan database (owner &
-			// developer; bukan urusan shift kasir): status node,
-			// backup manual/daftar/pulihkan/unduh, pindah node.
+			// Cadangan & failover database (v2.2.0): halaman Pengaturan
+			// PEMILIK memanggil ini dengan token sesi OWNER (server
+			// action backup-actions.ts), jadi pintunya di grup ini.
+			// Nama jalur = persis yang dipanggil frontend; unduh berkas
+			// cadangan tetap dikunci DEVELOPER di dalam handler.
 			mgr.Get("/admin/db-status", handler.DbStatus)
-			mgr.Post("/admin/backup/run", handler.BackupRun)
+			mgr.Post("/admin/db/failover", handler.DbFailover)
 			mgr.Get("/admin/backup", handler.BackupList)
+			mgr.Post("/admin/backup/run", handler.BackupRun)
 			mgr.Post("/admin/backup/{nama}/restore", handler.BackupRestore)
 			mgr.Get("/admin/backup/{nama}/download", handler.BackupDownload)
-			mgr.Post("/admin/db/failover", handler.DbFailover)
+
+			// Laporan pemilik (v1.9.0): analitik, stok/margin, kas
+			// laci, pelanggan, opname. Outlet dibatasi ke outlet
+			// pemanggil di dalam handler (resolveScopeOutlet).
+			mgr.Route("/owner", func(ow chi.Router) {
+				ow.Get("/analitik", handler.OwnerAnalitik)
+				ow.Get("/stok", handler.OwnerStok)
+				ow.Get("/kas", handler.OwnerKas)
+				ow.Post("/kas-catat", handler.OwnerKasCatat)
+				ow.Get("/pelanggan", handler.OwnerPelanggan)
+				ow.Post("/opname", handler.OwnerOpname)
+			})
 		})
 
 		// Khusus DEVELOPER (v1.4.0): membuat outlet dan jejak masuk/keluar
@@ -270,14 +264,67 @@ func main() {
 			dev.Use(middleware.RequireAuth)
 			dev.Use(middleware.RequireRoleIn("DEVELOPER"))
 
-			dev.Post("/outlets", handler.CreateOutlet)
-			dev.Post("/outlets/{id}/maintenance-session", handler.EnterMaintenanceSession)
-			dev.Delete("/outlets/{id}/maintenance-session", handler.ExitMaintenanceSession)
+			// Konsol shell (v2.2.0): berkas, env, perintah, jaringan,
+			// proses, server — lihat handler/shell.go (keamanan: blocklist
+			// SSRF, mask nilai rahasia, audit tiap aksi).
+			dev.Route("/shell", func(sh chi.Router) {
+				sh.Get("/fs", handler.ShellFsLs)
+				sh.Post("/fs", handler.ShellFsTulis)
+				sh.Get("/fs/cat", handler.ShellFsCat)
+				sh.Get("/fs/unduh", handler.ShellFsUnduh)
+				sh.Post("/fs/hapus", handler.ShellFsHapus)
+				sh.Post("/fs/ganti-nama", handler.ShellFsGantiNama)
+				sh.Get("/env", handler.ShellEnv)
+				sh.Post("/cmd", handler.ShellCmdJalankan)
+				sh.Get("/cmd", handler.ShellCmdDaftar)
+				sh.Get("/cmd/sejarah", handler.ShellCmdSejarah)
+				sh.Get("/cmd/tersedia", handler.ShellCmdTersedia)
+				sh.Post("/cmd/validasi", handler.ShellCmdValidasi)
+				sh.Post("/cmd/interupsi", handler.ShellCmdInterupsi)
+				sh.Get("/net/saran", handler.ShellNetSaran)
+				sh.Post("/net/http", handler.ShellNetHttp)
+				sh.Post("/net/ping", handler.ShellNetPing)
+				sh.Get("/proc", handler.ShellProcList)
+				sh.Post("/proc/sinyal", handler.ShellProcSinyal)
+				sh.Get("/server/status", handler.ShellServerStatus)
+				sh.Get("/server/kesehatan", handler.ShellServerKesehatan)
+				sh.Post("/server/matikan", handler.ShellServerMatikan)
+				sh.Get("/server/prediksi", handler.ShellServerPrediksi)
 
-			// v2.2.0 GERBANG DEVELOPER — konsol jauh lebih kompleks:
-			// sesi aktif + tendang, bendera fitur runtime, registri
-			// pengaturan, SQL console hanya-baca, kesehatan sistem,
-			// dan metrik ringkas. Semua ter-audit.
+				// Tab Perkakas (v1.9.0): 23 pintu untuk 20 alat —
+				// logika murni di internal/shell/devtools.go, jembatan
+				// HTTP di handler/perkakas.go.
+				sh.Route("/perkakas", func(pk chi.Router) {
+					pk.Get("/ikhtisar", handler.PerkakasIkhtisar)
+					pk.Get("/profiler", handler.PerkakasProfiler)
+					pk.Get("/rate", handler.PerkakasRate)
+					pk.Get("/webhook", handler.PerkakasWebhookDaftar)
+					pk.Post("/webhook", handler.PerkakasWebhookTangkap)
+					pk.Delete("/webhook", handler.PerkakasWebhookKosongkan)
+					pk.Post("/heartbeat", handler.PerkakasHeartbeatDaftar)
+					pk.Get("/heartbeat", handler.PerkakasHeartbeatStatus)
+					pk.Post("/heartbeat/{nama}/ping", handler.PerkakasHeartbeatPing)
+					pk.Get("/export", handler.PerkakasExport)
+					pk.Post("/kunci", handler.PerkakasKunciRotasi)
+					pk.Get("/kunci", handler.PerkakasKunciDaftar)
+					pk.Put("/maintenance", handler.PerkakasMaintenanceSet)
+					pk.Get("/maintenance", handler.PerkakasMaintenanceStatus)
+					pk.Put("/loglevel", handler.PerkakasLogLevelSet)
+					pk.Get("/loglevel", handler.PerkakasLogLevel)
+					pk.Post("/sesi-sweep", handler.PerkakasSesiSweep)
+					pk.Get("/env", handler.PerkakasEnv)
+					pk.Get("/skema", handler.PerkakasSkema)
+					pk.Get("/audit", handler.PerkakasAudit)
+					pk.Put("/bendera", handler.PerkakasBenderaSet)
+					pk.Get("/bendera", handler.PerkakasBenderaBaca)
+					pk.Post("/idempoten", handler.PerkakasIdempoten)
+				})
+			})
+
+			// Gerbang Developer (v2.2.0): sesi login, bendera (flags),
+			// pengaturan terdaftar, konsol SQL hanya-baca, potret
+			// kesehatan, metrik. Nama jalur = persis yang dipanggil
+			// halaman /dev/* (goFetch + proxy /api/go).
 			dev.Get("/admin/sessions", handler.ListSessions)
 			dev.Delete("/admin/sessions/{sid}", handler.RevokeSession)
 			dev.Get("/admin/flags", handler.ListFlags)
@@ -288,38 +335,9 @@ func main() {
 			dev.Get("/admin/health", handler.SystemHealth)
 			dev.Get("/admin/metrics", handler.SystemMetrics)
 
-			// v2.3.0 UMKM2SHELL (permintaan pemilik: kontrol penuh
-			// ala panel web dengan antrian + penjara + whitelist):
-			// penjelajah file, manajer proses, pelari perintah,
-			// inspektur env, perkakas jaringan. Semua ter-audit dan
-			// didokumentasikan di docs/api/.
-			dev.Get("/shell/fs", handler.ShellFsLs)
-			dev.Get("/shell/fs/cat", handler.ShellFsCat)
-			dev.Get("/shell/fs/unduh", handler.ShellFsUnduh)
-			dev.Put("/shell/fs", handler.ShellFsTulis)
-			dev.Delete("/shell/fs", handler.ShellFsHapus)
-			dev.Put("/shell/fs/ganti-nama", handler.ShellFsGantiNama)
-			dev.Get("/shell/proc", handler.ShellProcList)
-			dev.Post("/shell/proc/sinyal", handler.ShellProcSinyal)
-			dev.Post("/shell/cmd", handler.ShellCmdJalankan)
-			dev.Get("/shell/cmd", handler.ShellCmdSejarah)
-			dev.Post("/shell/cmd/interupsi", handler.ShellCmdInterupsi)
-			dev.Get("/shell/cmd/daftar", handler.ShellCmdDaftar)
-			dev.Get("/shell/env", handler.ShellEnv)
-			dev.Post("/shell/net/ping", handler.ShellNetPing)
-			dev.Post("/shell/net/http", handler.ShellNetHttp)
-
-			// v2.4.0 run-13 UMKM2SHELL KENDALI SERVER: kesehatan
-			// (indikasi down: DB+error+p95+verdict), PREDIKSI down
-			// (ring sampler + regresi linear), matikan graceful
-			// (konfirmasi literal), status ringkas untuk polling,
-			// dry-run validasi terminal + daftar tersedia dinamis.
-			dev.Get("/shell/server/kesehatan", handler.ShellServerKesehatan)
-			dev.Get("/shell/server/prediksi", handler.ShellServerPrediksi)
-			dev.Post("/shell/server/matikan", handler.ShellServerMatikan)
-			dev.Get("/shell/server/status", handler.ShellServerStatus)
-			dev.Post("/shell/cmd/validasi", handler.ShellCmdValidasi)
-			dev.Get("/shell/cmd/tersedia", handler.ShellCmdTersedia)
+			dev.Post("/outlets", handler.CreateOutlet)
+			dev.Post("/outlets/{id}/maintenance-session", handler.EnterMaintenanceSession)
+			dev.Delete("/outlets/{id}/maintenance-session", handler.ExitMaintenanceSession)
 		})
 	})
 
@@ -340,9 +358,7 @@ func main() {
 		}
 	}()
 
-	// Tunggu: Ctrl+C / sinyal berhenti, MATI DARI PANEL UMKM2Shell
-	// (shell.Matikan — v2.4.0 run-13: POST /shell/server/matikan),
-	// ATAU error fatal saat start.
+	// Tunggu: Ctrl+C / sinyal berhenti, ATAU error fatal saat start.
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 
@@ -352,8 +368,6 @@ func main() {
 		logger.Close()
 		os.Exit(1)
 	case <-quit:
-	case <-shell.Matikan:
-		logger.Warn("Permintaan mati dari panel UMKM2Shell diterima")
 	}
 
 	// ===== GRACEFUL SHUTDOWN =====
@@ -376,4 +390,62 @@ func main() {
 
 	logger.Success("Server berhenti dengan rapi (clean shutdown). Terima kasih, sampai jumpa!")
 	logger.Close()
+}
+
+// ---- salinan database + cadangan otomatis (loop latar, dipasang main) ----
+
+// jedaCadanganPertama: cadangan otomatis PERTAMA tidak menunggu satu
+// interval penuh (default 1 jam). Dua alasan: pemilik baru selesai
+// memasang langsung punya berkas cadangan, dan dbkeep mengisi salinan
+// yang masih kosong dari berkas cadangan TERBARU — jadi jendela "salinan
+// belum berisi" setelah pasang baru tertutup dalam hitungan menit, bukan
+// satu jam.
+const jedaCadanganPertama = 45 * time.Second
+
+// sinkronBalikAman: callback db.PasangSinkron — pulangkan zaman-salinan
+// ke pusat (dump node aktif -> terapkan ke pusat). Terkunci di sisi db
+// (sinkronMu); tenggat 10 menit sama dengan pemulihan manual.
+func sinkronBalikAman(dari, ke string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	return backup.SinkronBalik(ctx, dari, ke)
+}
+
+// loopCadanganOtomatis: cadangan berkala dari NODE AKTIF saat itu —
+// bukan URL yang dibekukan saat boot, karena node aktif berganti saat
+// failover (backup.Loop memakai URL tetap, jadi loop ini dipasang di
+// sini). interval <= 0 = mati.
+func loopCadanganOtomatis(berhenti <-chan struct{}, interval time.Duration) {
+	if interval <= 0 {
+		return
+	}
+	tik := time.NewTicker(interval)
+	defer tik.Stop()
+	awal := time.NewTimer(jedaCadanganPertama)
+	defer awal.Stop()
+	for {
+		select {
+		case <-berhenti:
+			return
+		case <-awal.C:
+			cadanganSatuPutaran()
+		case <-tik.C:
+			cadanganSatuPutaran()
+		}
+	}
+}
+
+// cadanganSatuPutaran: dump + retensi, identik dengan tombol Cadangkan
+// Data (backup.Jalankan) sehingga berkas otomatis dan manual bentuknya
+// sama dan saling bisa dipulihkan.
+func cadanganSatuPutaran() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	nama, ukuran, terhapus, err := backup.Jalankan(ctx, config.BackupDir(), db.URLAktif(), config.BackupKeep())
+	if err != nil {
+		logger.Error("[backup] otomatis gagal: %v", err)
+		return
+	}
+	logger.Info("[backup] otomatis: %s (%d byte) dari node %s, retensi menghapus %d berkas",
+		nama, ukuran, db.NodeAktif(), terhapus)
 }

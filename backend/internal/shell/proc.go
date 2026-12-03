@@ -99,7 +99,7 @@ func bacaProcPid(pid int, uptime float64) (InfoProc, bool) {
 
 	// cmdline
 	if cb, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid)); err == nil {
-		p.Cmdline = strings.Join(strings.Split(string(cb), "\x00"), " ")
+		p.Cmdline = MaskNilai(strings.Join(strings.Split(string(cb), "\x00"), " "))
 	}
 	if strings.TrimSpace(p.Cmdline) == "" {
 		// proses kernel tanpa cmdline: pakai nama dari status
@@ -198,6 +198,12 @@ func StatistikSistem() (*StatSistem, error) {
 // (bunuh diri = warung + panel mati); (3) sinyal hanya
 // SIGTERM(15)/SIGINT(2)/SIGKILL(9) — tidak ada SIODSTOP main-main.
 func KirimSinyal(pid int, sinyal int) error {
+	// v2.7.0 audit (agen-2 #6): sinyal hanya utk proses yang LAHIR
+	// dari konsol ini (tercatat cmdSlot). PID lain ditolak —
+	// sebelumnya PID runtime lain bisa dibunuh dari panel.
+	if !AnakKonsol(pid) {
+		return fmt.Errorf("PID %d bukan proses konsol ini — tidak boleh disinyali", pid)
+	}
 	if pid <= 1 {
 		return fmt.Errorf("pid %d tidak boleh disinyal (init/kernel)", pid)
 	}

@@ -102,3 +102,18 @@ export async function pindahNodeDb(
     message: `Node aktif kini ${res.data.node_aktif === "salinan" ? "SALINAN" : "PUSAT"}.`,
   };
 }
+
+// listBackup (v2.7.0 dipulihkan): daftar berkas cadangan dari
+// GET /admin/backup (server-side, token sesi — bukan browser).
+export async function listBackup(): Promise<
+  { nama: string; ukuran: number; dibuat: string }[]
+> {
+  "use server";
+  const { goFetch } = await import("@/lib/api");
+  const { auth } = await import("@/lib/auth");
+  const session = await auth();
+  const token = session?.user?.goToken ?? "";
+  const hasil = await goFetch<{ daftar?: { nama: string; ukuran: number; dibuat: string }[] }>(
+    token, "/admin/backup");
+  return hasil.ok ? (hasil.data?.daftar ?? []) : [];
+}

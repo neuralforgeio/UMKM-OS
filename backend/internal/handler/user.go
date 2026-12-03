@@ -79,6 +79,18 @@ func ListUsers(w http.ResponseWriter, r *http.Request) {
 			where += fmt.Sprintf(" AND u.outlet_id = $%d", len(args))
 		}
 	}
+	// v2.7.0 audit T4: OWNER hanya melihat user outlet SENDIRI;
+	// parameter outlet_id lain diabaikan (DEVELOPER tetap bebas).
+	if c := middleware.User(r); c != nil && c.Role != "DEVELOPER" {
+		var milik *int64
+		if err := db.Pool.QueryRow(r.Context(),
+			`SELECT outlet_id FROM users WHERE id = $1`, c.UserID).Scan(&milik); err != nil || milik == nil {
+			Err(w, http.StatusForbidden, "Akun Anda tidak terikat outlet mana pun")
+			return
+		}
+		args = append(args, *milik)
+		where += fmt.Sprintf(" AND u.outlet_id = $%d", len(args))
+	}
 
 	rows, err := db.Pool.Query(r.Context(), fmt.Sprintf(`
     SELECT u.id, u.name, u.email, u.role, u.outlet_id, o.name,
@@ -235,6 +247,31 @@ type UserUpdatePayload struct {
 // tanpa harus mengirim ulang seluruh formulir — inilah ujung tombol yang
 // menutup bug "reset password konsol dev tidak pernah sampai ke akun
 // login" era split-brain Prisma.
+// v2.7.0 audit T4 (IDOR lintas outlet): OWNER hanya boleh
+// mengubah/menghapus user yang terikat ke outlet PEMANGGIL.
+// DEVELOPER tetap bebas (peran konsol lintas gerai). Ikatan outlet
+// pemanggil dibaca SEGAR dari database (token tidak membawa outlet),
+// sekali per request; owner tanpa outlet = tidak punya jangkauan.
+func guardOutletTarget(w http.ResponseWriter, r *http.Request, c *auth.Claims, target *userTarget) bool {
+	if c == nil {
+		return false
+	}
+	if c.Role == "DEVELOPER" {
+		return true
+	}
+	var milik *int64
+	if err := db.Pool.QueryRow(r.Context(),
+		`SELECT outlet_id FROM users WHERE id = $1`, c.UserID).Scan(&milik); err != nil {
+		Err(w, http.StatusForbidden, "Ikatan outlet Anda tidak bisa dibaca")
+		return false
+	}
+	if milik == nil || target.OutletID == nil || *milik != *target.OutletID {
+		Err(w, http.StatusForbidden, "User itu berada di outlet lain — di luar jangkauan Anda")
+		return false
+	}
+	return true
+}
+
 func UpdateUser(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -264,6 +301,11 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 			"menolak ubah akun DEVELOPER dari konsol")
 		Err(w, http.StatusBadRequest,
 			"Akun developer hanya dikelola lewat DEVELOPER_EMAIL & DEVELOPER_PASSWORD di .env — bukan konsol.")
+		return
+	}
+	if !guardOutletTarget(w, r, c, target) {
+		LogAudit(r, c.UserID, "UPDATE_USER_FAILED", "user", id,
+			"IDOR outlet: target di outlet lain ditolak")
 		return
 	}
 
@@ -467,6 +509,11 @@ func DeleteUser(w http.ResponseWriter, r *http.Request) {
 	target, err := loadUserTarget(r.Context(), id)
 	if err != nil || target.DeletedAt != nil {
 		Err(w, http.StatusNotFound, "User tidak ditemukan atau sudah terhapus sebelumnya")
+		return
+	}
+	if !guardOutletTarget(w, r, c, target) {
+		LogAudit(r, c.UserID, "DELETE_USER_FAILED", "user", id,
+			"IDOR outlet: target di outlet lain ditolak")
 		return
 	}
 	if target.Role == "DEVELOPER" {

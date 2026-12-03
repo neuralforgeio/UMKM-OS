@@ -8,10 +8,12 @@
 package shell
 
 import (
+	"bytes"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -19,6 +21,11 @@ import (
 // PingTCP: coba sambung TCP host:port dalam 5 detik.
 // Mengembalikan status + latensi milidetik.
 func PingTCP(host, port string) (bool, float64, error) {
+	// v2.7.0 audit (agen-2 #4): host internal/metadata cloud tidak
+	// boleh dipindai dari konsol (recon layanan internal).
+	if AlamatDilarang(host) {
+		return false, 0, fmt.Errorf("alamat %s berada di jaringan internal — tidak boleh dipindai dari konsol", host)
+	}
 	alamat := net.JoinHostPort(host, port)
 	mulai := time.Now()
 	koneksi, err := net.DialTimeout("tcp", alamat, 5*time.Second)
@@ -62,4 +69,48 @@ func HttpHead(alamatURL string) (int, float64, error) {
 	}
 	defer res.Body.Close()
 	return res.StatusCode, float64(time.Since(mulai).Microseconds()) / 1000.0, nil
+}
+
+// DiDocker: true bila proses ini berjalan dalam kontainer (file
+// /.dockerenv atau cgroup v1/v2 menyebut docker/containerd).
+// Dipakai tab Jaringan supaya saran alamat mengikuti perspektif
+// nyata: DI DALAM compose, Postgres = db:5432 (bukan 127.0.0.1:5433
+// yang hanya benar dari HOST).
+func DiDocker() bool {
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return true
+	}
+	for _, berkas := range []string{"/proc/self/cgroup", "/proc/self/mountinfo"} {
+		isi, err := os.ReadFile(berkas)
+		if err == nil && (bytes.Contains(isi, []byte("docker")) ||
+			bytes.Contains(isi, []byte("containerd"))) {
+			return true
+		}
+	}
+	return false
+}
+
+// SaranNet: daftar alamat ping cepat yang BENAR untuk perspektif
+// proses saat ini (host vs dalam-kontainer).
+type SaranNetItem struct {
+	Label string `json:"label"`
+	Host  string `json:"host"`
+	Port  string `json:"port"`
+}
+
+func SaranNet() []SaranNetItem {
+	if DiDocker() {
+		return []SaranNetItem{
+			{Label: "DB pusat (db:5432)", Host: "db", Port: "5432"},
+			{Label: "DB salinan (db-salinan:5432)", Host: "db-salinan", Port: "5432"},
+			{Label: "Frontend (frontend:3000)", Host: "frontend", Port: "3000"},
+			{Label: "Backend sendiri (8080)", Host: "127.0.0.1", Port: "8080"},
+		}
+	}
+	return []SaranNetItem{
+		{Label: "DB pusat (host 5433)", Host: "127.0.0.1", Port: "5433"},
+		{Label: "DB salinan (host 5434)", Host: "127.0.0.1", Port: "5434"},
+		{Label: "Backend Go (8080)", Host: "127.0.0.1", Port: "8080"},
+		{Label: "DB lokal (5432)", Host: "127.0.0.1", Port: "5432"},
+	}
 }

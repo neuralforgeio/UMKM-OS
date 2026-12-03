@@ -67,6 +67,38 @@ func init() {
 	enableColors()
 }
 
+// Ambang log dinamis (konsol perkakas, v1.9.0): entri yang bobotnya
+// di bawah ambang tidak ditulis ke console/berkas. Bawaan INFO = semua
+// ditulis (perilaku lama tidak berubah).
+var ambang Level = LevelInfo
+
+// SetAmbang: atur ambang minimum. INFO = semua; WARN = hanya
+// WARN+ERROR; ERROR = hanya ERROR. Tidak persist (reset saat restart).
+func SetAmbang(min Level) {
+	mu.Lock()
+	ambang = min
+	mu.Unlock()
+}
+
+// Ambang: ambang minimum yang berlaku sekarang.
+func Ambang() Level {
+	mu.Lock()
+	defer mu.Unlock()
+	return ambang
+}
+
+// bobotLevel: urutan kepentingan untuk membandingkan dengan ambang.
+func bobotLevel(l Level) int {
+	switch l {
+	case LevelWarn:
+		return 2
+	case LevelError:
+		return 3
+	default: // INFO, OK, HTTP
+		return 1
+	}
+}
+
 // Dir = folder penyimpanan log (bisa di-override lewat env LOG_DIR).
 func Dir() string {
 	if d := os.Getenv("LOG_DIR"); d != "" {
@@ -112,6 +144,10 @@ func Close() {
 func write(e Entry) {
 	mu.Lock()
 	defer mu.Unlock()
+
+	if bobotLevel(e.Level) < bobotLevel(ambang) {
+		return // di bawah ambang dinamis: dilewati
+	}
 
 	printConsole(e)
 

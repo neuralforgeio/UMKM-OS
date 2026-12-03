@@ -32,12 +32,18 @@ INTERVAL="${INTERVAL:-10}"
 LOCK=/tmp/dbkeep.lock
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 
+# v2.7.0: URL berisi sandi — JANGAN pernah tercetak utuh ke log.
+# Masking: postgres://user:PASS@host:port/db -> postgres://user@host:port/db
+mask_url() {
+  printf '%s' "$1" | sed -E 's#(://[^:]+):[^@]+@#\1@#'
+}
+
 log() { echo "[dbkeep] $(date '+%H:%M:%S') $*"; }
 
 exec 9>"$LOCK"
 flock 9
 
-log "dbkeep hidup: pusat=$PUSAT_URL salinan=$SALINAN_URL interval=${INTERVAL}s"
+log "dbkeep hidup: pusat=$(mask_url "$PUSAT_URL") salinan=$(mask_url "$SALINAN_URL") interval=${INTERVAL}s"
 log "cadangan + failover + sinkron balik = MURNI GO di backend (2.1.1)"
 
 ping_psql() { psql "$1" -tAc "SELECT 1" >/dev/null 2>&1; }

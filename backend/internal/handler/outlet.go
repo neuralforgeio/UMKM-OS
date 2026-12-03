@@ -110,9 +110,21 @@ func ListOutlets(w http.ResponseWriter, r *http.Request) {
 
 // GET /api/v1/outlets/{id} (OWNER / DEVELOPER).
 func GetOutlet(w http.ResponseWriter, r *http.Request) {
+	c := middleware.User(r)
 	id, ok := outletIDFromURL(w, r)
 	if !ok {
 		return
+	}
+	// IDOR guard (run-17): OWNER hanya boleh melihat outlet yang
+	// terhubung ke akunnya — detail outlet lain tidak boleh bisa dibaca
+	// lewat id nebak. DEVELOPER bebas (konsol dev lintas outlet).
+	// OutletID diambil dari ikatan akun (sama dengan syaratOutlet).
+	if c != nil && c.Role == "OWNER" {
+		milik, okOutlet := outletMilikPemanggil(r.Context(), c.UserID, id)
+		if okOutlet && !milik {
+			Err(w, http.StatusForbidden, "Outlet itu di luar jangkauan Anda")
+			return
+		}
 	}
 	o, err := loadOutlet(r.Context(), id)
 	if err != nil {
@@ -120,6 +132,19 @@ func GetOutlet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	OK(w, o)
+}
+
+// outletMilikPemanggil: apakah user ini terikat ke outlet id? Dipakai
+// IDOR guard GetOutlet (run-17). ok=false berarti ikatan tak terbaca
+// (mis. developer tanpa ikatan) — pemanggil memperlakukannya bebas.
+func outletMilikPemanggil(ctx context.Context, userID, outletID int64) (milik bool, ok bool) {
+	var n int
+	if err := db.Pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM users WHERE id = $1 AND outlet_id = $2`,
+		userID, outletID).Scan(&n); err != nil {
+		return false, false
+	}
+	return n > 0, true
 }
 
 type OutletPayload struct {

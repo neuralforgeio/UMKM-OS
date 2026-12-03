@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Globe, Wifi } from "lucide-react";
 
 // TAB 5 UMKM2Shell: JARINGAN: ping TCP + HTTP HEAD.
-const API = process.env.API_URL ?? "http://localhost:8080";
+// v2.7.0 audit (agen-3 #2): lewat proxy server /api/go/* tanpa token
+// di browser.
+const API = "/api/go";
 
-// Tombol cepat ping (v1.7.1): alamat yang dipakai di mesin nyata.
+// Tombol cepat ping (v1.9.0): diambil dinamis dari endpoint saran
+// backend (docker-aware); CEPAT_NET hanya cadangan bila backend
+// tidak terjangkau saat memuat.
 const CEPAT_NET = [
   { label: "DB pusat (host 5433)", host: "127.0.0.1", port: "5433" },
   { label: "DB salinan (host 5434)", host: "127.0.0.1", port: "5434" },
@@ -14,12 +18,40 @@ const CEPAT_NET = [
   { label: "DB (dalam Docker: db:5432)", host: "db", port: "5432" },
 ];
 
-export function TabNet({ goToken }: { goToken: string }) {
-  // v1.7.1 (bug produksi): default port 5433, compose memetakan PG
-  // pusat ke host 5433 (salinan 5434). Default lama 5432 membuat
-  // "Periksa" selalu gagal ("connection refused") di mesin nyata.
+export function TabNet() {
+  // v1.9.0 (bug produksi follow-up): default alamat kini dari endpoint
+  // saran backend (docker-aware): DI DALAM compose benar = db:5432,
+  // dari HOST benar = 127.0.0.1:5433. Default statis mana pun akan
+  // salah di salah satu perspektif.
   const [host, setHost] = useState("127.0.0.1");
   const [port, setPort] = useState("5433");
+  const [saran, setSaran] = useState<
+    { label: string; host: string; port: string }[]
+  >([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch(`${API}/v1/shell/net/saran`, {
+        });
+        const json = (await res.json()) as {
+          success: boolean;
+          data?: { saran?: { label: string; host: string; port: string }[] };
+        };
+        if (json.success && json.data?.saran) {
+          setSaran(json.data.saran);
+          // default = saran pertama untuk perspektif proses saat ini
+          const pertama = json.data.saran[0];
+          if (pertama) {
+            setHost(pertama.host);
+            setPort(pertama.port);
+          }
+        }
+      } catch {
+        /* backend tak terjangkau: default host tetap */
+      }
+    })();
+  }, []);
   const [hasilPing, setHasilPing] = useState<string | null>(null);
   const [url, setUrl] = useState("http://localhost:8080/health");
   const [hasilHttp, setHasilHttp] = useState<string | null>(null);
@@ -29,10 +61,9 @@ export function TabNet({ goToken }: { goToken: string }) {
     setSibuk(true);
     setHasilPing(null);
     try {
-      const res = await fetch(`${API}/api/v1/shell/net/ping`, {
+      const res = await fetch(`${API}/v1/shell/net/ping`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${goToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ host, port }),
@@ -56,10 +87,9 @@ export function TabNet({ goToken }: { goToken: string }) {
     setSibuk(true);
     setHasilHttp(null);
     try {
-      const res = await fetch(`${API}/api/v1/shell/net/http`, {
+      const res = await fetch(`${API}/v1/shell/net/http`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${goToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ url }),
@@ -111,7 +141,7 @@ export function TabNet({ goToken }: { goToken: string }) {
             Periksa
           </button>
           <div className="flex flex-wrap gap-1">
-            {CEPAT_NET.map((c) => (
+            {(saran.length > 0 ? saran : CEPAT_NET).map((c) => (
               <button
                 key={c.label}
                 onClick={() => {

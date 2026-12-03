@@ -443,9 +443,10 @@ export function ReceiptView({
                         without a claim code fall back to the read-only
                         status page keyed by the receipt number (an address,
                         not a secret). */}
-                    {/* QR SVG digenearate backend sendiri (qrcode/go), bukan input pengguna. */}
-                    {/* aislop-ignore-next-line security/dangerously-set-innerhtml */}
-                    <div className="w-[84px] print:w-[19mm]" dangerouslySetInnerHTML={{ __html: receipt.qrSvg }} />
+                    <div
+                      className="w-[84px] print:w-[19mm]"
+                      dangerouslySetInnerHTML={{ __html: receipt.qrSvg }}
+                    />
                     <p className="mt-1 text-[9px]">
                       {receipt.claimCode
                         ? "Scan utk cek/konfirmasi pesanan"

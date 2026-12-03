@@ -272,10 +272,15 @@ type StatusMaintenance struct {
 	Mulai time.Time
 }
 
-var maintenance = StatusMaintenance{Izin: map[string]bool{"DEVELOPER": true}}
+var (
+	maintenanceMu sync.Mutex
+	maintenance   = StatusMaintenance{Izin: map[string]bool{"DEVELOPER": true}}
+)
 
 // SetMaintenance: saklar (mutex ringan).
 func SetMaintenance(aktif bool, pesan string) {
+	maintenanceMu.Lock()
+	defer maintenanceMu.Unlock()
 	maintenance.Aktif = aktif
 	maintenance.Pesan = pesan
 	if aktif {
@@ -291,12 +296,25 @@ func BolehLewatMaintenance(m StatusMaintenance, peran string) bool {
 
 // StatusMaintenanceSekarang: baca status hidup.
 func StatusMaintenanceSekarang() (aktif bool, pesan string, peranIzin []string) {
+	maintenanceMu.Lock()
+	defer maintenanceMu.Unlock()
 	peran := make([]string, 0, len(maintenance.Izin))
 	for p := range maintenance.Izin {
 		peran = append(peran, p)
 	}
 	sort.Strings(peran)
 	return maintenance.Aktif, maintenance.Pesan, peran
+}
+
+// PeranBolehLewatMaintenance: murni — peran ada di daftar izin?
+// Dipakai middleware RequireAuth bersama StatusMaintenanceSekarang.
+func PeranBolehLewatMaintenance(peranIzin []string, peran string) bool {
+	for _, p := range peranIzin {
+		if p == peran {
+			return true
+		}
+	}
+	return false
 }
 
 // ==== 9. LEVEL LOG DINAMIS ===============================================

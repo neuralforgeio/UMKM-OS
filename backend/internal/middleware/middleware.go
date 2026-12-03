@@ -6,12 +6,14 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/neuralforgeio/internal/auth"
 	"github.com/neuralforgeio/internal/config"
 	"github.com/neuralforgeio/internal/db"
 	"github.com/neuralforgeio/internal/logger"
+	"github.com/neuralforgeio/internal/shell"
 )
 
 type ctxKey string
@@ -143,6 +145,54 @@ func Recoverer(next http.Handler) http.Handler {
 	})
 }
 
+// sesiCache (v2.7.0 audit T2): penanda sid->hidup, TTL 30 detik.
+// Dipakai RequireAuth supaya pemeriksaan tabel sessions tidak
+// menghantam database di setiap request (revocation membutuhkan
+// paling lama TTL ini untuk berlaku).
+var (
+	sesiCacheMu sync.Mutex
+	sesiCache   = map[string]sesiEntri{}
+)
+
+type sesiEntri struct {
+	hidup   bool
+	dipilih time.Time
+}
+
+func sesiHidup(sid string) bool {
+	if sid == "" {
+		return true // token klasik tanpa sesi
+	}
+	sesiCacheMu.Lock()
+	if e, ada := sesiCache[sid]; ada && time.Since(e.dipilih) < 30*time.Second {
+		sesiCacheMu.Unlock()
+		return e.hidup
+	}
+	sesiCacheMu.Unlock()
+	if db.Pool == nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var ada bool
+	err := db.Pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM sessions WHERE id = $1
+		  AND revoked_at IS NULL AND expires_at > NOW())`, sid).Scan(&ada)
+	hidup := err == nil && ada
+	sesiCacheMu.Lock()
+	sesiCache[sid] = sesiEntri{hidup: hidup, dipilih: time.Now()}
+	sesiCacheMu.Unlock()
+	return hidup
+}
+
+// BuangSesiCache: invalidate penanda (dipanggil logout/tendang sesi
+// supaya revoke berlaku seketika, tidak menunggu TTL).
+func BuangSesiCache(sid string) {
+	sesiCacheMu.Lock()
+	delete(sesiCache, sid)
+	sesiCacheMu.Unlock()
+}
+
 // RequireAuth memvalidasi header "Authorization: Bearer <token>".
 func RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -156,24 +206,25 @@ func RequireAuth(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, "Token tidak valid atau kedaluwarsa")
 			return
 		}
-		// v2.2.0 Gerbang Developer: token ber-sid harus memiliki baris
-		// sesi yang masih HIDUP (belum dicabut, belum kadaluarsa).
-		// Token era lama (tanpa sid, mis. dari uji unit) tetap sah —
-		// migrasi lembut: sesi baru saja yang bisa ditendang. Cek
-		// hanya SELECT satu baris ber-index — murah di jalur panas.
-		if claims.SessionID != "" && db.Pool != nil {
-			var hidup bool
-			err := db.Pool.QueryRow(r.Context(),
-				`SELECT (revoked_at IS NULL AND expires_at > NOW()) FROM sessions WHERE id = $1`,
-				claims.SessionID).Scan(&hidup)
-			if err != nil || !hidup {
-				writeError(w, http.StatusUnauthorized, "Sesi telah dicabut, silakan login ulang")
-				return
-			}
-			// sentuh last_seen (asinkron-senyap: gagal tidak memutus)
-			_, _ = db.Pool.Exec(r.Context(),
-				`UPDATE sessions SET last_seen = NOW() WHERE id = $1`, claims.SessionID)
+		// v2.7.0 audit T2: token ber-sid hanya hidup selama baris
+		// sesinya hidup — tendang sesi / logout = token mati INSTAN
+		// (cache 30 detik; BuangSesiCache dipanggil saat pencabutan).
+		if !sesiHidup(claims.SessionID) {
+			writeError(w, http.StatusUnauthorized, "Sesi telah dicabut, silakan login ulang")
+			return
 		}
+		// Mode pemeliharaan global (konsol perkakas, v1.9.0): saat
+		// saklar aktif hanya peran yang diizinkan (DEVELOPER) yang lewat;
+		// pintu publik (login, struk, health) tidak terpengaruh.
+		if aktif, pesan, izin := shell.StatusMaintenanceSekarang(); aktif &&
+			!shell.PeranBolehLewatMaintenance(izin, claims.Role) {
+			if strings.TrimSpace(pesan) == "" {
+				pesan = "Sedang pemeliharaan — coba lagi sebentar."
+			}
+			writeError(w, http.StatusServiceUnavailable, pesan)
+			return
+		}
+
 		// Catat identitas ke meta supaya baris log request ini tahu siapa pelakunya.
 		if m, ok := r.Context().Value(metaKey).(*logMeta); ok {
 			m.UserID = claims.UserID
@@ -223,7 +274,10 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 func RequireInternalKey(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		kunci := config.InternalAPIKey()
-		if kunci != "" && r.Header.Get("X-Internal-Key") != kunci {
+		diberikan := r.Header.Get("X-Internal-Key")
+		// Kunci terbitan konsol (rotasi ber-overlap, v1.9.0) juga sah
+		// selama masih dalam masanya; env tetap akar kepercayaan.
+		if kunci != "" && diberikan != kunci && !auth.KunciInternalSah(diberikan) {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"detail":"X-Internal-Key tidak sah"}`))
 			return

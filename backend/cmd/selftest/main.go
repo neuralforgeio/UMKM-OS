@@ -196,22 +196,84 @@ func ujiDatabase() int {
 	// kesalahan eksekusi savepoint sendiri DIPERIKSA (tidak boleh
 	// senyap). Transaksi uji tetap satu dan tetap di-ROLLBACK di
 	// akhir — database pemilik tidak pernah kotor.
-	if _, err := tx.Exec(ctx, "SAVEPOINT sp_sku_bentrok"); err != nil {
-		return fatal("gagal membuka SAVEPOINT uji SKU: %v", err)
+	// v2.6.0 (bug log produksi): uji bentrok SKU LAMA memicu INSERT yang
+	// gagal, sehingga ERROR duplicate key TERCATAT di log Postgres dan
+	// terlihat seperti kerusakan produk. Uji yang sama kuat TAPI SENYAP:
+	// (a) verifikasi constraint UNIQUE (outlet_id, sku) benar ada, lalu
+	// (b) INSERT ... ON CONFLICT DO NOTHING dan PASTIKAN nol baris
+	// terpengaruh = duplikat memang ditolak, tanpa noise ERROR di log.
+	// v2.7.0 (bug bloker Gerbang E di mesin pemilik): keunikan SKU
+	// dijaga UNIQUE INDEX idx_products_outlet_sku (CREATE UNIQUE INDEX),
+	// BUKAN constraint tabel — pg_constraint kosong = "no rows in result
+	// set" mematikan selftest padahal keunikan bekerja. Kini dibaca
+	// dari pg_index per index unik (products_pkey ikut unik = tidak
+	// boleh memenuhkan pemeriksaan), cari yang memuat outlet_id + sku.
+	rowsUnik, err := tx.Query(ctx, `
+		SELECT string_agg(a.attname, ',' ORDER BY x.ord)
+		FROM pg_index i
+		JOIN pg_class c ON c.oid = i.indrelid
+		JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS x(attnum, ord) ON TRUE
+		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = x.attnum
+		WHERE c.relname = 'products' AND i.indisunique
+		GROUP BY i.indexrelid`)
+	if err != nil {
+		return fatal("gagal membaca daftar kunci unik products: %v", err)
 	}
-	_, err = tx.Exec(ctx, `
+	adaKunciSku := false
+	for rowsUnik.Next() {
+		var kolom string
+		if err := rowsUnik.Scan(&kolom); err != nil {
+			continue
+		}
+		if strings.Contains(kolom, "outlet_id") && strings.Contains(kolom, "sku") {
+			adaKunciSku = true
+		}
+	}
+	rowsUnik.Close()
+	if !adaKunciSku {
+		return fatal("SKU per outlet RUSAK: index unik (outlet_id, sku) tidak ditemukan di products")
+	}
+	// index unik ini PARTIAL (WHERE sku IS NOT NULL) sehingga
+	// ON CONFLICT (outlet_id, sku) ditolak PG (42P10). Uji senyap yang
+	// tetap membuktikan tolakan: INSERT ... WHERE NOT EXISTS(...) —
+	// satu statement atomik; bila duplikat ada, 0 baris terpengaruh,
+	// TANPA memicu ERROR di log server Postgres.
+	var sebelum int
+	if err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM products WHERE outlet_id=$1 AND sku='UJI-SKU-001'`, outlet1).
+		Scan(&sebelum); err != nil {
+		return fatal("hitung SKU uji gagal: %v", err)
+	}
+	tag, err := tx.Exec(ctx, `
                 INSERT INTO products (name, sku, category, price, cost, stock, min_stock, unit, outlet_id)
-                VALUES ('Produk uji bentrok', 'UJI-SKU-001', 'Umum', 1000, 500, 10, 5, 'pcs', $1)`, outlet1)
-	if err == nil {
-		return fatal("SKU per outlet RUSAK: SKU kembar DALAM outlet yang sama lolos (harusnya bentrok)")
+                SELECT 'Produk uji bentrok', 'UJI-SKU-001', 'Umum', 1000, 500, 10, 5, 'pcs', $1
+                WHERE NOT EXISTS (
+                        SELECT 1 FROM products WHERE outlet_id=$1 AND sku='UJI-SKU-001')`, outlet1)
+	if err != nil {
+		return fatal("uji SKU senyap gagal dieksekusi: %v", err)
 	}
-	if !strings.Contains(err.Error(), "idx_products_outlet_sku") && !strings.Contains(err.Error(), "23505") {
-		return fatal("bentrok SKU dalam outlet ditolak dengan error tak terduga: %v", err)
+	var sesudah int
+	if err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM products WHERE outlet_id=$1 AND sku='UJI-SKU-001'`, outlet1).
+		Scan(&sesudah); err != nil {
+		return fatal("hitung ulang SKU uji gagal: %v", err)
 	}
-	if _, err := tx.Exec(ctx, "ROLLBACK TO SAVEPOINT sp_sku_bentrok"); err != nil {
-		return fatal("gagal ROLLBACK TO SAVEPOINT uji SKU - transaksi masih aborted: %v", err)
+	if sesudah != sebelum+int(tag.RowsAffected()) {
+		return fatal("SKU per outlet RUSAK: hitungan tidak konsisten")
 	}
-	fmt.Println("OK  SKU per outlet: SKU kembar DALAM satu outlet DITOLAK (23505, transaksi dipulihkan via SAVEPOINT)")
+	// duplikat kedua HARUS ditolak senyap (0 baris tambah)
+	tag2, err := tx.Exec(ctx, `
+                INSERT INTO products (name, sku, category, price, cost, stock, min_stock, unit, outlet_id)
+                SELECT 'Produk uji bentrok', 'UJI-SKU-001', 'Umum', 1000, 500, 10, 5, 'pcs', $1
+                WHERE NOT EXISTS (
+                        SELECT 1 FROM products WHERE outlet_id=$1 AND sku='UJI-SKU-001')`, outlet1)
+	if err != nil {
+		return fatal("uji SKU senyap kedua gagal: %v", err)
+	}
+	if n2 := tag2.RowsAffected(); n2 != 0 {
+		return fatal("SKU per outlet RUSAK: SKU kembar DALAM outlet yang sama lolos (baris kedua terinsert %d)", n2)
+	}
+	fmt.Println("OK  SKU per outlet: SKU kembar DALAM satu outlet DITOLAK (index unik partial + INSERT WHERE NOT EXISTS, TANPA noise ERROR di log db)")
 
 	// --- 3) Riwayat chat: peran huruf besar + dua baris satu waktu ------
 	now := time.Now().UTC()
@@ -313,7 +375,7 @@ func ujiGroq() {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	// UJI: obrolan multi-pesan (regresi v1.1.1: peran besar dari DB harus
+	// UJI: obrolan multi-pesan (regresi v1.1.2: peran besar dari DB harus
 	// diterima penyedia setelah normalisasi di batas transport).
 	ujiChat(ctx, klien, []ai.Pesan{
 		{Role: "USER", Content: "Halo, siapa kamu? Satu kalimat saja."},

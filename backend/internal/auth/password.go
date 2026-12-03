@@ -4,7 +4,9 @@ import "golang.org/x/crypto/bcrypt"
 
 // HashPassword menghasilkan hash bcrypt dari password plain.
 func HashPassword(plain string) (string, error) {
-	b, err := bcrypt.GenerateFromPassword([]byte(plain), bcrypt.DefaultCost)
+	// v2.7.0 audit: cost 12 (~250ms) — tahan offline cracking,
+	// masih cepat untuk login kasir.
+	b, err := bcrypt.GenerateFromPassword([]byte(plain), 12)
 	return string(b), err
 }
 

@@ -1,55 +1,94 @@
 "use client";
 
-import { useState } from "react";
-import { FolderOpen, Gauge, Server, TerminalSquare, ToggleRight, Wifi } from "lucide-react";
+// SHELL-TABS (v2.7.0 ditulis ulang — berkas asli hilang bersama payload
+// v1.1.1 yang terhapus dari sandbox): wadah tab konsol UMKM2Shell.
+// Tujuh panel datang sebagai ReactNode dari page.tsx server (token
+// dibaca server-side), tab aktif disimpan di localStorage supaya
+// developer kembali ke tab terakhir yang dibuka.
 
-// Kerangka tab UMKM2Shell: satu state tab, isi = elemen React yang
-// diinjeksi page (server) — client ringan tanpa data ganda.
+import { useEffect, useState, type ReactNode } from "react";
+
+const TAB: { id: string; label: string }[] = [
+  { id: "berkas", label: "Berkas" },
+  { id: "proses", label: "Proses" },
+  { id: "terminal", label: "Terminal" },
+  { id: "env", label: "Env" },
+  { id: "net", label: "Jaringan" },
+  { id: "perkakas", label: "Perkakas" },
+  { id: "server", label: "Server" },
+];
+
+const KUNCI_TAB = "umkm.shell.tab";
+
 export function ShellTabs({
   berkas,
   proses,
   terminal,
   env,
   net,
+  perkakas,
   server,
 }: {
-  berkas: React.ReactNode;
-  proses: React.ReactNode;
-  terminal: React.ReactNode;
-  env: React.ReactNode;
-  net: React.ReactNode;
-  server: React.ReactNode;
+  berkas: ReactNode;
+  proses: ReactNode;
+  terminal: ReactNode;
+  env: ReactNode;
+  net: ReactNode;
+  perkakas: ReactNode;
+  server: ReactNode;
 }) {
-  const [tab, setTab] = useState("berkas");
-  const TABS = [
-    { id: "berkas", label: "Berkas", ikon: FolderOpen, isi: berkas },
-    { id: "proses", label: "Proses", ikon: Gauge, isi: proses },
-    { id: "terminal", label: "Terminal", ikon: TerminalSquare, isi: terminal },
-    { id: "env", label: "Lingkungan", ikon: ToggleRight, isi: env },
-    { id: "net", label: "Jaringan", ikon: Wifi, isi: net },
-    { id: "server", label: "Server", ikon: Server, isi: server },
-  ];
-  const aktif = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const [aktif, setAktif] = useState<string>("terminal");
+
+  useEffect(() => {
+    const t = window.localStorage.getItem(KUNCI_TAB);
+    if (t && TAB.some((x) => x.id === t)) setAktif(t);
+  }, []);
+
+  const pilih = (id: string) => {
+    setAktif(id);
+    try {
+      window.localStorage.setItem(KUNCI_TAB, id);
+    } catch {
+      /* storage penuh/diblokir — tab tetap berfungsi */
+    }
+  };
+
+  const panel: Record<string, ReactNode> = {
+    berkas,
+    proses,
+    terminal,
+    env,
+    net,
+    perkakas,
+    server,
+  };
+
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
-      <nav className="flex flex-wrap gap-1 rounded-xl border bg-card p-1">
-        {TABS.map((t) => (
+    <div className="space-y-4">
+      <div
+        role="tablist"
+        aria-label="Tab konsol UMKM2Shell"
+        className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white/70 p-1.5 dark:border-slate-800 dark:bg-slate-900/60"
+      >
+        {TAB.map((t) => (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
-            aria-current={tab === t.id}
-            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
-              tab === t.id
-                ? "bg-sky-600 text-white"
-                : "text-muted-foreground hover:bg-muted"
+            role="tab"
+            aria-selected={aktif === t.id}
+            onClick={() => pilih(t.id)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              aktif === t.id
+                ? "bg-blue-600 text-white shadow"
+                : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             }`}
           >
-            <t.ikon className="size-4" />
-            <span className="hidden sm:inline">{t.label}</span>
+            {t.label}
           </button>
         ))}
-      </nav>
-      <div>{aktif.isi}</div>
+      </div>
+      <div role="tabpanel" className="min-h-[24rem]">
+        {panel[aktif]}
+      </div>
     </div>
   );
 }

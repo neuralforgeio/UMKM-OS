@@ -176,7 +176,7 @@ func siapkanHeartbeat() error {
 
 // poolBaru: pool kecil sementara untuk memeriksa/mengolah node lain.
 func poolBaru(ctx context.Context, url string) (*pgxpool.Pool, error) {
-	p, err := pgxpool.New(ctx, url)
+	p, err := poolDenganProfiler(ctx, url)
 	if err != nil {
 		return nil, err
 	}

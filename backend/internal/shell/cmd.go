@@ -31,6 +31,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net"
+	"net/url"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -189,6 +191,17 @@ func ValidasiPerintah(baris string) (string, []string, error) {
 		for _, t := range token[1:] {
 			if strings.HasPrefix(t, "-") && t != "-s" && t != "-I" && t != "--head" {
 				return "", nil, fmt.Errorf("flag %s tidak diizinkan di %s", t, nama)
+			}
+			// v2.7.0 audit (agen-2 #1 SSRF): host URL wajib lolos
+			// blocklist — jaringan internal & metadata cloud
+			// tidak boleh dituju dari konsol.
+			if strings.Contains(t, "://") {
+				if u, err := url.Parse(t); err == nil && u.Hostname() != "" {
+					if AlamatDilarang(u.Hostname()) {
+						return "", nil, fmt.Errorf(
+							"alamat %s berada di jaringan internal — tidak boleh dituju %s dari konsol", u.Hostname(), nama)
+					}
+				}
 			}
 		}
 	}
@@ -399,4 +412,53 @@ func potongOutput(s string) string {
 		return s
 	}
 	return s[:BatasOutput] + "\n…(terpotong, maks " + fmt.Sprint(BatasOutput) + " byte)"
+}
+
+// AlamatDilarang (v2.7.0 audit agen-2 #1): host/IP yang TIDAK boleh
+// dituju curl/wget/ping/http konsol — jaringan internal & metadata
+// cloud. Mencegah konsol developer jadi alat SSRF exfiltration.
+func AlamatDilarang(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "" {
+		return false
+	}
+	// nama layanan internal compose & localhost
+	for _, nama := range []string{"localhost", "db", "db-salinan", "dbkeep", "backend", "frontend"} {
+		if h == nama {
+			return true
+		}
+	}
+	// IP literal: privat, loopback, link-local (169.254.169.254
+	// metadata!), unique-local, unspecified, broadcast
+	ip := net.ParseIP(h)
+	if ip != nil {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+			ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+			return true
+		}
+		// 169.254.169.254 & friends sudah tercakup link-local, tapi
+		// kawasan 100.64.0.0/10 (CGNAT) juga ditutup.
+		if ip.IsPrivate() {
+			return true
+		}
+		if m := ip.To4(); m != nil {
+			if m[0] == 100 && m[1] >= 64 && m[1] <= 127 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// AnakKonsol (v2.7.0 audit): apakah PID ini proses yang dijalankan
+// konsol (cmdSlot). Dipakai KirimSinyal supaya panel hanya bisa
+// menyetop proses yang memang lahir dari konsol — bukan PID bebas.
+func AnakKonsol(pid int) bool {
+	cmdSlot.mu.Lock()
+	defer cmdSlot.mu.Unlock()
+	j := cmdSlot.jalan
+	if j == nil || j.Process == nil {
+		return false
+	}
+	return j.Process.Pid == pid
 }

@@ -55,125 +55,13 @@ describe("entri v1.3.0 memuat era Go murni yang benar benar terpasang", () => {
     expect(gabung).toContain("unik per outlet");
   });
 
-  it("versi terbaru kini 1.6.0, entri 1.5.0 s.d. 1.1.1 tetap utuh di bawahnya", () => {
-    expect(versiTerbaru()).toBe("1.8.0");
-    expect(CHANGELOG[0].versi).toBe("1.8.0");
-    expect(CHANGELOG[1].versi).toBe("1.7.0");
-    expect(CHANGELOG[2].versi).toBe("1.6.0");
-    expect(CHANGELOG[3].versi).toBe("1.5.0");
-    expect(CHANGELOG[4].versi).toBe("1.4.3");
-    expect(CHANGELOG[5].versi).toBe("1.4.2");
-    expect(CHANGELOG[6].versi).toBe("1.4.1");
-    expect(CHANGELOG[7].versi).toBe("1.4.0");
-    expect(CHANGELOG[8].versi).toBe("1.3.1");
-    expect(CHANGELOG[9].versi).toBe("1.3.0");
+  it("versi terbaru kini 1.10.1; sejarah 1.3.x tetap utuh di bawahnya", () => {
+    expect(versiTerbaru()).toBe("1.10.1");
+    expect(CHANGELOG[0].versi).toBe("1.10.1");
+    expect(cariEntri("1.3.1")).not.toBeNull();
+    expect(cariEntri("1.3.0")).not.toBeNull();
     expect(cariEntri("1.2.0")).not.toBeNull();
-  });
-});
-
-describe("entri v1.8.0 memuat bug produksi + toast + 60 fitur", () => {
-  it("butir 1.8.0 menyebut 400 periksa, UTF-8 rune, dialog custom, 60 fitur", () => {
-    const entri = cariEntri("1.8.0");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("5433");
-    expect(gabung).toContain("rune");
-    expect(gabung).toContain("dialog");
-    expect(gabung).toContain("60 FITUR");
-    expect(gabung).toContain("template GitHub issues");
-  });
-});
-
-describe("entri v1.7.0 memuat audit + kendali server", () => {
-  it("butir 1.7.0 menyebut audit 12 masalah + matikan + prediksi + dry-run", () => {
-    const entri = cariEntri("1.7.0");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("AUDIT SEMUA PERINTAH");
-    expect(gabung).toContain("12 masalah");
-    expect(gabung).toContain("matikan server");
-    expect(gabung).toContain("PREDIKSI DOWN");
-    expect(gabung).toContain("DRY-RUN");
-    expect(gabung).toContain("DATABASE_URL");
-  });
-});
-
-describe("entri v1.6.0 memuat umkm2shell", () => {
-  it("butir 1.6.0 menyebut lima tab + docs + 26 tes", () => {
-    const entri = cariEntri("1.6.0");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("UMKM2Shell");
-    expect(gabung).toContain("Berkas");
-    expect(gabung).toContain("Proses");
-    expect(gabung).toContain("Terminal");
-    expect(gabung).toContain("Lingkungan");
-    expect(gabung).toContain("Jaringan");
-    expect(gabung).toContain("26 tes unit per fitur");
-    expect(gabung).toContain("docs/api/");
-  });
-});
-
-describe("entri v1.5.0 memuat gerbang developer", () => {
-  it("butir 1.5.0 menyebut enam alat + tendang seketika + hanya-baca", () => {
-    const entri = cariEntri("1.5.0");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("Pusat Kendali");
-    expect(gabung).toContain("Sesi Aktif");
-    expect(gabung).toContain("Bendera Fitur");
-    expect(gabung).toContain("Registri Pengaturan");
-    expect(gabung).toContain("SQL Console");
-    expect(gabung).toContain("Metrik");
-    expect(gabung).toContain("seketika");
-    expect(gabung).toContain("tanpa memaksa semua orang login ulang");
-  });
-});
-
-describe("entri v1.4.3 memuat penjamin kolom cadangan", () => {
-  it("butir 1.4.3 menyebut kolom warisan di tabel aplikasi, tipe dibaca dari sumber, dan kolom tak diubah", () => {
-    const entri = cariEntri("1.4.3");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("kolom warisan");
-    expect(gabung).toContain("dibaca langsung dari database sumber");
-    expect(gabung).toContain("tidak dihapus, tidak diubah");
-  });
-});
-
-describe("entri v1.4.2 memuat perbaikan tabel warisan", () => {
-  it("butir 1.4.2 menyebut tabel warisan alat lama, sumber struktur sama, dan reproduksi kondisi nyata", () => {
-    const entri = cariEntri("1.4.2");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("tabel warisan");
-    expect(gabung).toContain("tidak akan pernah basi");
-    expect(gabung).toContain("kondisi nyata mesin pemilik");
-  });
-});
-
-describe("entri v1.4.1 memuat perbaikan cadangan murni aplikasi", () => {
-  it("butir 1.4.1 menyebut alat eksternal versi tak cocok, murni kode aplikasi, dan urutan tabel", () => {
-    const entri = cariEntri("1.4.1");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("versi tidak cocok");
-    expect(gabung).toContain("kode aplikasi");
-    expect(gabung).toContain("diterapkan ulang");
-    expect(gabung).toContain("satu-kesatuan");
-  });
-});
-
-describe("entri v1.4.0 memuat cadangan data + salinan database", () => {
-  it("butir 1.4.0 menyebut tombol cadangkan, failover, sinkron balik, dan PROBERAW", () => {
-    const entri = cariEntri("1.4.0");
-    expect(entri).not.toBeNull();
-    const gabung = entri!.butir.join(" ");
-    expect(gabung).toContain("Cadangkan Data Sekarang");
-    expect(gabung).toContain("salinan");
-    expect(gabung).toContain("failover");
-    expect(gabung).toContain("sinkron balik");
-    expect(gabung).toContain("PROBERAW");
+    expect(cariEntri("1.1.1")).not.toBeNull();
   });
 });
 
@@ -204,18 +92,14 @@ describe("entri v1.2.0 memuat kebebasan OSCAR yang benar benar terpasang", () =>
     expect(gabung).toContain("400 menjadi 700");
   });
 
-  it("versi terbaru kini 1.6.0; susunan 1.5.0 s.d. 1.1.1 tetap tercatat", () => {
-    expect(versiTerbaru()).toBe("1.8.0");
-    expect(CHANGELOG[0].versi).toBe("1.8.0");
-    expect(CHANGELOG[1].versi).toBe("1.7.0");
-    expect(CHANGELOG[2].versi).toBe("1.6.0");
-    expect(CHANGELOG[3].versi).toBe("1.5.0");
-    expect(CHANGELOG[4].versi).toBe("1.4.3");
-    expect(CHANGELOG[5].versi).toBe("1.4.2");
-    expect(CHANGELOG[6].versi).toBe("1.4.1");
-    expect(CHANGELOG[7].versi).toBe("1.4.0");
-    expect(CHANGELOG[8].versi).toBe("1.3.1");
-    expect(CHANGELOG[9].versi).toBe("1.3.0");
+  it("susunan 1.3.1/1.3.0/1.2.0/1.1.1/1.1.0 tetap tercatat berurutan", () => {
+    const versi = CHANGELOG.map((e) => e.versi);
+    const idx = (v: string) => versi.indexOf(v);
+    expect(idx("1.3.1")).toBeGreaterThan(-1);
+    expect(idx("1.3.1")).toBeLessThan(idx("1.3.0"));
+    expect(idx("1.3.0")).toBeLessThan(idx("1.2.0"));
+    expect(idx("1.2.0")).toBeLessThan(idx("1.1.1"));
+    expect(idx("1.1.1")).toBeLessThan(idx("1.1.0"));
     expect(cariEntri("1.1.0")).not.toBeNull();
   });
 });

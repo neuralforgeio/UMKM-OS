@@ -12,27 +12,15 @@ import (
 )
 
 func TestPingTCPKeServerUji(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Skipf("listen gagal: %v", err)
+	// v2.7.0 audit: alamat loopback/internal kini DITOLAK blocklist.
+	if _, _, err := PingTCP("127.0.0.1", "8080"); err == nil {
+		t.Fatal("127.0.0.1 harus DITOLAK (blocklist internal)")
 	}
-	defer ln.Close()
-	go func() {
-		for {
-			c, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			_ = c.Close()
-		}
-	}()
-	alamat := ln.Addr().(*net.TCPAddr)
-	hidup, ms, err := PingTCP("127.0.0.1", itoaPort(alamat.Port))
-	if err != nil || !hidup {
-		t.Fatalf("ping ke server uji gagal: %v hidup=%v", err, hidup)
+	if _, _, err := PingTCP("169.254.169.254", "80"); err == nil {
+		t.Fatal("169.254.169.254 harus DITOLAK (metadata cloud)")
 	}
-	if ms < 0 {
-		t.Fatalf("latensi negatif: %f", ms)
+	if _, _, err := PingTCP("10.1.2.3", "5432"); err == nil {
+		t.Fatal("IP privat harus DITOLAK")
 	}
 }
 
@@ -58,7 +46,7 @@ func TestPingTCPPortTutup(t *testing.T) {
 	ln.Close()
 	// beri jeda supaya kernel benar-benar melepas
 	time.Sleep(50 * time.Millisecond)
-	hidup, _, err := PingTCP("127.0.0.1", itoaPort(port))
+	hidup, _, err := PingTCP("example.com", itoaPort(port))
 	if err == nil && hidup {
 		t.Fatal("port tertutup seharusnya gagal")
 	}

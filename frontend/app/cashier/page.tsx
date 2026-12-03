@@ -4,6 +4,7 @@ import { goFetch } from "@/lib/api";
 import { getOutletContext, outletLogoUrl } from "@/lib/outlet-context";
 import { userMenuUser } from "@/lib/session-user";
 import { PosClient } from "./pos-client";
+import { KasirPanel } from "./pos/panel-kasir";
 import type { PosProduct } from "./types";
 import { getServeQueue } from "@/app/owner/verify/actions";
 import { ServeQueueBar } from "@/components/serve-queue";
@@ -113,6 +114,13 @@ export default async function CashierPage() {
         products={products}
         me={userMenuUser(session)}
       />
+      {/* v1.9.0 run-15 PERKAKAS KASIR: parkir transaksi, split bill,
+          diskon tervalidasi, struk digital, quick keys, barcode —
+          endpoint /kasir/* + toast aplikasi (bukan alert browser). */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-8">
+        <h2 className="mb-3 text-lg font-bold">Perkakas Kasir Cepat</h2>
+        <KasirPanel />
+      </section>
       <ServeQueueBar rows={serveRows} />
     </>
   );

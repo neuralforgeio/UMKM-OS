@@ -9,20 +9,19 @@
 
 import Link from "next/link";
 import {
+  Activity,
   Boxes,
+  Database,
   Calculator,
+  Flag,
   Home,
+  Monitor,
   Package,
   Receipt,
   Settings,
+  Settings2,
   ShieldCheck,
   Sparkles,
-  Activity,
-  Database,
-  Flag,
-  Monitor,
-  Settings2,
-  SquareTerminal,
   Terminal,
   Users,
   type LucideIcon,
@@ -45,13 +44,15 @@ const IKON: Record<ShellIcon, LucideIcon> = {
   calculator: Calculator,
   users: Users,
   terminal: Terminal,
-  monitor: Monitor,
-  flag: Flag,
-  settings2: Settings2,
-  sql: Database,
-  console: SquareTerminal,
+  // v2.7.1: ikon Gerbang Developer + menu Analitik pemilik dipulihkan
+  // (hilang bersama payload v1.1.1; menu dan union ShellIcon kini
+  // lengkap lagi — lihat lib/shell-nav.ts).
   activity: Activity,
-};
+  database: Database,
+  flag: Flag,
+  monitor: Monitor,
+  settings2: Settings2,
+}
 
 export function SidebarNavSection({
   role,

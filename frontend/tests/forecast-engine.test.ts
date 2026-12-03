@@ -111,18 +111,17 @@ describe("kontrak lintas-stack era Go murni tetap utuh", () => {
   it("handler ramalan Go memfilter transaksi lewat outlet_id milik migrasi Go", () => {
     const isi = bacaRepo("backend/internal/handler/forecast.go");
     expect(isi).toContain('k.outlet("p.outlet_id", outletID)');
-    // gofmt meratakan padding struct — cocokkan makna, bukan kolom
-    expect(isi).toContain('"engine":');
-    expect(isi).toContain('"statistical"');
+    // v2.7.1: gofmt bisa mengubah perataan spasi struct literal — pin
+    // nilai field tanpa bergantung pada jumlah spasi persis.
+    expect(isi).toMatch(/"engine":\s+"statistical"/);
     expect(isi).toContain("RamalPendapatan");
     expect(isi).toContain("deretHarian(r.Context(), outletID, days)");
   });
 
   it("migrasi Go tetap memetakan transactions.outlet_id & products.outlet_id", () => {
-    // migrasi pindah ke internal/schema/schema.go sejak 2.x
-    const isi = bacaRepo("backend/internal/schema/schema.go");
-    expect(isi).toContain("products ADD COLUMN IF NOT EXISTS outlet_id");
-    expect(isi).toContain("transactions ADD COLUMN IF NOT EXISTS outlet_id");
+    const isi = bacaRepo("backend/internal/db/db.go");
+    expect(isi).toContain("ALTER TABLE products ADD COLUMN IF NOT EXISTS outlet_id");
+    expect(isi).toContain("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS outlet_id");
   });
 
   it("docker-compose era Go murni: volume aidata + AI_DATA_DIR, tanpa Prophet", () => {

@@ -122,6 +122,9 @@ func BackupList(w http.ResponseWriter, r *http.Request) {
 	}
 	OK(w, map[string]interface{}{
 		"jumlah": len(daftar),
+		// "daftar" dibaca lib/backup.ts + listBackup() frontend; "berkas"
+		// dipertahankan agar klien lama tidak patah (kontrak ganda).
+		"daftar": daftar,
 		"berkas": daftar,
 		"node":   db.NodeAktif(),
 	})
@@ -154,7 +157,17 @@ func BackupRestore(w http.ResponseWriter, r *http.Request) {
 }
 
 // BackupDownload: unduh berkas cadangan (gzip siap simpan ke USB/cloud).
+// v2.7.0 audit (agen-1 #8): dump memuat seluruh node (semua outlet,
+// termasuk password_hash semua akun) — unduhan dibatasi DEVELOPER
+// saja; OWNER tetap boleh MEMBUAT backup, hanya unduhan penuh yang
+// dikunci ke peran pemelihara.
 func BackupDownload(w http.ResponseWriter, r *http.Request) {
+	c := middleware.User(r)
+	if c == nil || c.Role != "DEVELOPER" {
+		Err(w, http.StatusForbidden,
+			"Unduh cadangan penuh hanya untuk developer — berisi data seluruh gerai.")
+		return
+	}
 	nama := chi.URLParam(r, "nama")
 	// nama divalidasi identik dengan Terapkan (tanpa separator) supaya
 	// endpoint ini tidak bisa dipakai membaca berkas lain di disk.

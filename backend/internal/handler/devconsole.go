@@ -105,6 +105,11 @@ func RevokeSession(w http.ResponseWriter, r *http.Request) {
 		Err(w, http.StatusInternalServerError, "Gagal mencabut sesi")
 		return
 	}
+	// v2.7.0 audit T2: buang penanda cache supaya token ber-sid itu
+	// ditolak pada request BERIKUTNYA tanpa menunggu TTL 30 detik.
+	if tag.RowsAffected() > 0 {
+		middleware.BuangSesiCache(sid)
+	}
 	if tag.RowsAffected() == 0 {
 		Err(w, http.StatusNotFound, "Sesi tidak ditemukan atau sudah dicabut")
 		return

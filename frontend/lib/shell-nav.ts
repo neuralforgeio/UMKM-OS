@@ -18,12 +18,11 @@ export type ShellIcon =
   | "calculator"
   | "users"
   | "terminal"
-  | "monitor"
-  | "flag"
-  | "settings2"
-  | "sql"
   | "activity"
-  | "console";
+  | "database"
+  | "flag"
+  | "monitor"
+  | "settings2";
 
 export type ShellNavItem = {
   href: string;
@@ -62,6 +61,7 @@ const NAV_OWNER: ShellNavSection[] = [
     items: [
       { href: "/owner/products", label: "Produk", icon: "package" },
       { href: "/owner/stock", label: "Stok", icon: "boxes" },
+      { href: "/owner/analitik", label: "Analitik", icon: "activity" },
       { href: "/owner/assistant", label: "OSCAR", icon: "sparkles" },
       { href: "/owner/settings", label: "Pengaturan", icon: "settings" },
     ],
@@ -88,16 +88,14 @@ const NAV_DEVELOPER: ShellNavSection[] = [
     ],
   },
   {
-    // v1.5.0 GERBANG DEVELOPER: alat operasional khusus developer.
     title: "Gerbang Developer",
     items: [
-      { href: "/dev/ops", label: "Pusat Kendali", icon: "monitor" },
-      { href: "/dev/shell", label: "UMKM2Shell", icon: "console" },
+      { href: "/dev/ops", label: "Operasional", icon: "activity" },
+      { href: "/dev/sql", label: "Konsol SQL", icon: "database" },
       { href: "/dev/sessions", label: "Sesi Aktif", icon: "users" },
       { href: "/dev/flags", label: "Bendera Fitur", icon: "flag" },
       { href: "/dev/settings", label: "Pengaturan", icon: "settings2" },
-      { href: "/dev/sql", label: "SQL Console", icon: "sql" },
-      { href: "/dev/metrics", label: "Metrik", icon: "activity" },
+      { href: "/dev/metrics", label: "Metrik", icon: "monitor" },
     ],
   },
 ];

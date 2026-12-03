@@ -55,7 +55,7 @@ import (
 // mengambil alih lagi (failback); (3) probe GET /models kini membawa
 // ISI BALASAN penyedia (PROBERAW) — dua wajah 403 (IP diblokir tepi
 // penyedia vs kunci mati) akhirnya bisa dibedakan dari konsol.
-const AppVersion = "2.5.0"
+const AppVersion = "2.7.1"
 
 func init() {
 	_ = godotenv.Load()
@@ -81,7 +81,7 @@ func Port() string { return Get("PORT", "8080") }
 func DatabaseURL() string {
 	return Get("DATABASE_URL", "postgres://umkm:umkm@localhost:5432/umkmos?sslmode=disable")
 }
-func JWTSecret() string    { return Get("JWT_SECRET", "umkm-os-dev-secret") }
+func JWTSecret() string    { return Get("JWT_SECRET", "") }
 func JWTExpiresHours() int { return GetInt("JWT_EXPIRES_H", 24) }
 func ClientURL() string    { return Get("CLIENT_URL", "http://localhost:3000") }
 func OwnerEmail() string   { return Get("OWNER_EMAIL", "owner@umkm.local") }

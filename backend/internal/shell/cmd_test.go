@@ -30,7 +30,10 @@ func TestValidasiPerintahPutihHitam(t *testing.T) {
 		{"kunci groq ditolak", "echo GROQ_API_KEY", true},
 		{"git status lolos", "git status", false},
 		{"git push DITOLAK", "git push origin main", true},
-		{"curl tanpa flag lolos", "curl http://localhost:8080/health", false},
+		{"curl tanpa flag lolos", "curl https://example.com/health", false},
+		{"curl localhost DITOLAK (SSRF internal)", "curl http://localhost:8080/health", true},
+		{"curl IP privat DITOLAK (SSRF)", "curl http://10.0.0.5/x", true},
+		{"curl metadata cloud DITOLAK", "curl http://169.254.169.254/latest", true},
 		{"curl -X DITOLAK", "curl -X POST http://x", true},
 		{"perintah kosong", "", true},
 	}

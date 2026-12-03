@@ -96,3 +96,9 @@ func DaftarEnv(buka string) []InfoEnv {
 	sort.Slice(daftar, func(i, j int) bool { return daftar[i].Key < daftar[j].Key })
 	return daftar
 }
+
+// KunciRahasia (v2.7.0 audit): apakah kunci env ini pola rahasia?
+// Dipakai handler untuk menolak ?buka= pada kunci sensitif.
+func KunciRahasia(nama string) bool {
+	return ApakahRahasia(nama)
+}

@@ -158,11 +158,11 @@ func TestAuditCurlOFlagDiblok(t *testing.T) {
 			t.Errorf("curl/wget tulis-file lolos: %q", baris)
 		}
 	}
-	// baca tetap boleh
+	// baca tetap boleh (host PUBLIK; internal diblok audit v2.7.0)
 	for _, baris := range []string{
-		"curl http://localhost:8080/health",
-		"curl -I http://localhost:8080/health",
-		"curl -s http://x",
+		"curl https://example.com/health",
+		"curl -I https://example.com/health",
+		"curl -s http://x.example.com",
 	} {
 		if _, _, err := ValidasiPerintah(baris); err != nil {
 			t.Errorf("curl baca ditolak salah: %v (%q)", err, baris)

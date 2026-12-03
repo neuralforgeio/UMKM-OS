@@ -34,8 +34,25 @@ func TestKirimSinyalKeAnakUji(t *testing.T) {
 	defer func() { _ = anak.Wait() }()
 	pid := anak.Process.Pid
 
+	// v2.7.0: KirimSinyal hanya menerima anak KONSOL — daftarkan
+	// proses uji ini sebagai yang sedang berjalan (cmdSlot) persis
+	// seperti Jalankan() melakukannya.
+	cmdSlot.mu.Lock()
+	lama := cmdSlot.jalan
+	cmdSlot.jalan = anak
+	cmdSlot.mu.Unlock()
+	defer func() {
+		cmdSlot.mu.Lock()
+		cmdSlot.jalan = lama
+		cmdSlot.mu.Unlock()
+	}()
+
 	if err := KirimSinyal(pid, int(syscall.SIGKILL)); err != nil {
 		t.Fatalf("SIGKILL ke anak: %v", err)
+	}
+	// PID bebas (bukan anak konsol) HARUS ditolak sekarang.
+	if err := KirimSinyal(999999, int(syscall.SIGKILL)); err == nil {
+		t.Fatal("PID bebas harus ditolak (guard anak konsol)")
 	}
 	// SIGKILL ke "sleep 30": Wait harus selesai < 2 detik.
 	// (di sebagian sandbox kill lintas-proses dibatasi; itu bukan

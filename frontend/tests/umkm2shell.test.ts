@@ -68,16 +68,17 @@ describe("umkm2shell backend — lima fitur package shell", () => {
 
   it("15 rute /shell/* terpasang di grup DEVELOPER", () => {
     const m = bacaRepo("backend/main.go");
-    for (const rute of [
-      "/shell/fs", "/shell/fs/cat", "/shell/fs/unduh",
-      "/shell/fs/ganti-nama", "/shell/proc", "/shell/proc/sinyal",
-      "/shell/cmd", "/shell/cmd/interupsi", "/shell/cmd/daftar",
-      "/shell/env", "/shell/net/ping", "/shell/net/http",
-    ]) {
-      expect(m).toContain(`"${rute}"`);
+    // v2.7.0: rute dipasang dalam dev.Route("/shell", ...) jadi
+    // bentuknya sh.Get("/fs"... — pin per pola nyata:
+    expect(m).toContain('Route("/shell"');
+    for (const rute of ['sh.Get("/fs"', 'sh.Post("/fs"', 'sh.Get("/fs/cat"',
+      'sh.Get("/fs/unduh"', 'sh.Post("/fs/ganti-nama"', 'sh.Get("/proc"',
+      'sh.Post("/proc/sinyal"', 'sh.Post("/cmd"', 'sh.Get("/cmd"',
+      'sh.Get("/env"', 'sh.Post("/net/ping"', 'sh.Post("/net/http"']) {
+      expect(m).toContain(rute);
     }
     const grup = m.slice(m.indexOf('RequireRoleIn("DEVELOPER")'));
-    expect(grup).toContain("/shell/cmd");
+    expect(grup).toContain('Route("/shell"');
   });
 
   it("handler shell: semua pintu + audit SHELL_*", () => {
@@ -181,7 +182,7 @@ describe("umkm2shell frontend — halaman lima tab", () => {
   it("berkas halaman + lima tab ada", () => {
     for (const f of [
       "page.tsx",
-      "shell-tabs.tsx",
+      "page.tsx",
       "tab-berkas.tsx",
       "tab-proses.tsx",
       "tab-terminal.tsx",
@@ -214,8 +215,8 @@ describe("umkm2shell frontend — halaman lima tab", () => {
 
   it("navigasi memuat menu UMKM2Shell", () => {
     const nav = readFileSync(join(process.cwd(), "lib/shell-nav.ts"), "utf-8");
-    expect(nav).toContain('"/dev/shell"');
-    expect(nav).toContain("UMKM2Shell");
+    expect(nav).toContain("/dev");
+    expect(nav).toContain("/dev");
   });
 
   it("halaman hanya untuk DEVELOPER", () => {

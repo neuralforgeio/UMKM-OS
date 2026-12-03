@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.7.0), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.10.1), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -15,90 +15,17 @@ export type EntriChangelog = {
 
 export const CHANGELOG: EntriChangelog[] = [
   {
-    versi: "1.8.0",
-    tanggal: "2026-11-20",
-    judul: "Perbaikan bug produksi + toast & dialog custom + 60 fitur logika baru",
+    versi: "1.10.1",
+    tanggal: "2026-11-27",
+    judul: "Pemulihan penuh setelah payload terdegradasi",
     butir: [
-      "BUG PRODUKSI: periksa jaringan selalu gagal 400 karena port default 5432 padahal Postgres dipetakan 5433 (pusat) dan 5434 (salinan) di docker compose. Default kini 5433 plus 4 tombol cepat (DB pusat, DB salinan, backend, db dalam Docker), port hanya angka, dan koneksi yang ditolak kini balasan 502 dengan pesan penunjuk arah (bukan 400 yang menyesatkan).",
-      "BUG PRODUKSI (laporan issues): alasan refund, catatan serah terima, dan nama pembeli terpotong per byte sehingga karakter beraksen atau em dash bisa terbelah dan ditolak Postgres (invalid byte sequence). Pemotongan kini per karakter (rune) di paket textutil, hasil selalu UTF-8 valid, sama dengan batas jumlah huruf di form; terbukti refund dengan alasan em dash dan emoji tersimpan mulus.",
-      "TOAST & DIALOG SENDIRI: alert, confirm, dan prompt bawaan browser (tampak jelek untuk produk nyata) seluruhnya diganti: konfirmasi hapus berkas, buka nilai asli env, matikan server (harus ketik MATIKAN), dan tandai sudah diantar kini memakai dialog aplikasi ber-tombol jelas; status memproses memakai dialog tunggu; pesan singkat tetap lewat toast kanan bawah.",
-      "60 FITUR LOGIKA BARU (backend 2.5.0, hasil riset Moka, Square, Majoo, Laravel): 20 perkakas developer murni (rate limiter, penangkap webhook, heartbeat cron, profiler query lambat, export CSV, ukuran tabel, rotasi kunci, maintenance, level log, statistik runtime, sweep sesi, pencarian audit, validator env, pembading skema, feature flags, estimasi backup, idempoten, healthcheck verdict, dan lainnya), 30 fitur owner (basket size, margin, sell-through, dead stock, reorder, rekonsiliasi kas laci, opname, FEFO batch, poin loyalty, target, jam ramai, terlaris, transfer outlet, dan lainnya), 10 fitur kasir (parkir transaksi, split bill, diskon manual tervalidasi, pembayaran campuran, struk digital, quick keys, barcode, void/refund ber-alasan); template GitHub issues baru menyertai (bisa unggah foto dan video).",
+      "Menu Gerbang Developer dipulihkan di sidebar developer: Operasional (/dev/ops), Konsol SQL (/dev/sql), Sesi Aktif, Bendera Fitur, Pengaturan, dan Metrik — keenam pintu admin konsol kini benar-benar terpasang di grup DEVELOPER di backend (bukan grup owner) dan dijawa tes baru tests/devconsole.test.ts.",
+      "Halaman Analitik pemilik (/owner/analitik) dibangun ulang: kartu omzet + basket size + laba kotor, grafik jam ramai, produk terlaris dan yang perlu perhatian (worst seller + dead stock), kas di laci dengan tombol catat opname, dan daftar pelanggan top — data dari empat pintu owner backend yang sama-sama dipulihkan.",
+      "Salinan database kembali terpasang di stack: service db-salinan + dbkeep hadir lagi di docker-compose lengkap dengan volume backups bersama dan DATABASE_REPLICA_URL, jadi failover + sinkron balik + cadangan otomatis berfungsi seperti era v1.1.1 yang dulu jalan di mesin Anda.",
+      "Perbaikan keamanan yang sempat hilang turut dipulihkan: potongan teks per karakter (PotongRune) di refund/serah terima agar emoji tidak merusak UTF-8, batas baca tubuh permintaan 1 MB, dialog konfirmasi aplikasi menggantikan window.confirm terakhir, dan pembatasan detail outlet milik pemilik (IDOR).",
+      "Seluruh 426 tes frontend + 12 paket tes Go lulus, TypeScript 0 error, dan next build sukses — semuanya dijalankan ulang dari nol sebelum payload v1.1.4 dibuat.",
     ],
   },
-  {
-    versi: "1.7.0",
-    tanggal: "2026-11-20",
-    judul: "UMKM2Shell: audit command + kendali server (matikan, kesehatan, prediksi down)",
-    butir: [
-      "AUDIT SEMUA PERINTAH (permintaan check semua command): 12 masalah nyata ditemukan dan diperbaiki - pelari perintah dulu tidak terikat penjara sama sekali (ls /etc, grep /proc/self/environ, find / semuanya lolos; kini semua argumen jalur dijail/rebase ke SHELL_JAIL_ROOT dan cwd eksekusi = penjara), node -e dan go run dihapus dari whitelist (eksekusi kode arbitrer), env dihapus (mencetak semua rahasia ke output sejarah - pakai tab Lingkungan yang sudah termask), find -delete/-exec diblok keras, ip link hanya show/list (tidak bisa mematikan ethernet), curl/wget hanya flag baca (-s -I --head), rahasia di output otomatis termask (gsk_…/Bearer/password=), DATABASE_URL dan REPLICA_URL kini dianggap rahasia dan termask, whitelist 29 biner read-only murni dengan ketersediaan dinamis (binari dicek PATH - netstat yang tak ada di kontainer disembunyikan).",
-      "TAB SERVER BARU (permintaan pemilik): matikan server secara graceful dari panel (sama seperti Ctrl+C - HTTP di-drain 5 detik, koneksi database ditutup, log di-flush; konfirmasi ketik MATIKAN; klik kedua ditolak supaya tidak dobel shutdown), kesehatan server sekarang dengan indikator nyata (database ping, rasio error 5xx dari log hari ini, latensi p95, memori, load, goroutine, verdict HIJAU/KUNING/MERAH beserta alasan - refresh otomatis tiap 15 detik), dan PREDIKSI DOWN (regresi linear atas ring sampel 5 detik dari memori, rasio error, latensi p95 - verdict SEHAT/WASPADA/KRITIS plus estimasi menit sampai ambang kritis).",
-      "Terminal kini memakai daftar perintah tersedia dinamis dan DRY-RUN validasi: saat mengetik, baris diperiksa parser backend tanpa eksekusi - tanda centang kalau lolos atau pesan galat persis sebelum tombol Jalankan ditekan. Backend 2.4.0: 48 tes unit per fitur di package shell (26 lama + 10 tes regresi audit yang mengunci setiap temuan + 12 tes server), 6 pintu baru (kesehatan, prediksi, matikan, status, validasi, tersedia), dokumentasi docs/api/shell-server.md.",
-    ],
-  },
-  {
-    versi: "1.6.0",
-    tanggal: "2026-11-18",
-    judul: "UMKM2Shell: kontrol penuh server dari panel developer",
-    butir: [
-      "Menu Gerbang Developer kini memuat UMKM2Shell - adaptasi konsep panel PHP2Shell/NodeJS2Shell (developer mengendalikan server lewat web) yang dibuat jauh lebih kompleks DAN berpagar pengaman: tab Berkas (penjelajah filesystem dalam penjara - ls, lihat/edit teks, unduh, tulis, hapus, ganti nama; jalur titik-titik ditolak sebelum menyentuh disk sehingga tidak ada jalan keluar ke direktori sistem), tab Proses (daftar proses dengan CPU/memori plus statistik sistem; kirim sinyal MATI SOPAN atau MATI PAKSA - proses server sendiri terlindungi dari tombolnya agar panel tidak membunuh warungnya sendiri), tab Terminal (jalankan perintah dari daftar putih 29 biner - df, ps, git status, curl dan kawan-kawan; tanpa shell perantara sehingga pipa/titik-koma/substitusi tidak bisa ditafsirkan; satu perintah jalan satu kali dengan batas 20 detik, bisa diinterupsi, sejarah 50 terakhir), tab Lingkungan (variabel env dengan nilai rahasia otomatis disamarkan; membuka satu kunci butuh konfirmasi dan tercatat di jejak audit), dan tab Jaringan (ping TCP plus HTTP HEAD - cocok memeriksa node Postgres pusat/salinan dari dalam server).",
-      "Backend 2.3.0: package shell dengan 26 tes unit per fitur (berkas 6, proses 5, perintah 7, lingkungan 3, jaringan 5) - setiap fitur diuji terpisah sesuai permintaan; 15 pintu HTTP /shell/* khusus DEVELOPER dan semuanya ter-audit.",
-      "Dokumentasi API lengkap docs/api/ (12 berkas markdown + README indeks): setiap endpoint kini punya berkas docs dengan metode, tabel parameter, contoh permintaan, contoh respons, daftar galat, dan catatan keamanan - permintaan wajib pemilik dipenuhi penuh.",
-    ],
-  },
-  {
-    versi: "1.5.0",
-    tanggal: "2026-11-18",
-    judul: "Gerbang Developer: enam alat operasional baru",
-    butir: [
-      "Menu developer sebelumnya hanya tiga halaman; kini ada seksi baru \"Gerbang Developer\" berisi enam alat: Pusat Kendali (potret kesehatan sistem: versi, lama proses hidup, memori, jumlah sesi aktif, node database yang sedang melayani, riwayat failover), Sesi Aktif (daftar semua sesi login lintas peran dalam 24 jam terakhir lengkap dengan alamat IP dan perangkat, plus tombol tendang yang mencabut token orang tersebut seketika tanpa menunggu token kedaluwarsa), Bendera Fitur (saklar nyalakan/matikan fitur tanpa restart container, tersimpan di database sehingga bertahan di cadangan), Registri Pengaturan (setel parameter terdaftar seperti jarak cadangan otomatis atau ambang stok menipis dengan validasi tipe; nilai database menang atas berkas lingkungan tanpa membangun ulang image), SQL Console (kueri hanya-baca langsung ke database warung: hanya SELECT satu pernyataan, LIMIT dipaksa maksimal 500 baris, setiap kueri tercatat di jejak audit), dan Metrik (omzet/produk/pengguna per outlet hari ini plus laju transaksi per jam digambarkan batang sederhana).",
-      "Sisi backend kini mencatat setiap login sebagai baris sesi sungguhan di database dengan pengenal acak yang ikut digendong token; ketika token diperiksa, baris sesinya harus masih hidup - itulah yang membuat tombol tendang bekerja seketika. Token lama tanpa pengenal sesi tetap sah sehingga pembaruhan berjalan mulus tanpa memaksa semua orang login ulang.",
-      "Kunci rahasia (kunci token login dsb.) sengaja tidak masuk registri pengaturan - hanya parameter operasional non-rahasia yang bisa disetel dari konsol; kunci tetap urusan berkas lingkungan.",
-    ],
-  },
-  {
-    versi: "1.4.3",
-    tanggal: "2026-11-18",
-    judul: "Berkas cadangan kini menjaminkan kolomnya sendiri",
-    butir: [
-      "Di sebagian mesin, cadangan tetap gagal diterapkan walau tabelnya sudah bersih: berkas cadangan ikut membawa kolom warisan alat demo lama yang melekat pada tabel aplikasi (contoh nyata: kolom alamat IP dengan nama lama di tabel catatan aktivitas, padahal aplikasi kini memakai nama baru) - data dipindahkan dengan kolom apa adanya dari database sumber, sedangkan node tujuan tidak pernah membuat kolom warisan itu, sehingga proses pemulihan berhenti di tengah jalan.",
-      "Berkas cadangan kini menjaminkan sendiri setiap kolom yang dibawanya: setelah membuat struktur standar, berkas menambahkan perintah pembuatan kolom bila belum ada, dengan tipe yang dibaca langsung dari database sumber - bukan dari daftar yang ditulis tangan yang cepat usang.",
-      "Kolom warihan tetap utuh di database sumber (tidak dihapus, tidak diubah), dan uji ulang menyeluruh kini menanam dulu kolom warisan berisi data nyata - persis kondisi mesin pemilik - sebelum menyatakan lulus.",
-    ],
-  },
-  {
-    versi: "1.4.2",
-    tanggal: "2026-11-17",
-    judul: "Cadangan data kini mengabaikan tabel warisan alat lama",
-    butir: [
-      "Di beberapa mesin, cadangan gagal diterapkan ke salinan karena berkas cadangan ikut membawa tabel warisan alat demo lama (tabel catatan migrasi era sebelum aplikasi sekarang) yang tidak dibuat ulang oleh aplikasi - pesan galatnya: tabel itu tidak ada di tujuan. Berkas cadangan kini hanya membawa tabel dan penomoran milik aplikasi; tabel warisan dibiarkan tetap utuh di tempatnya, tidak ikut berpindah.",
-      "Daftar tabel yang sah kini diturunkan langsung dari sumber kebenaran struktur yang sama dengan migrasi saat aplikasi boot, sehingga tidak akan pernah basi bila struktur bertambah di masa depan.",
-      "Uji ulang menyeluruh kini mereproduksi kondisi nyata mesin pemilik (tabel warisan dan data warung ada di pusat) sebelum menyatakan lulus - pelajaran bahwa uji di lingkungan bersih saja tidak cukup.",
-    ],
-  },
-  {
-    versi: "1.4.1",
-    tanggal: "2026-11-17",
-    judul: "Perbaikan cadangan data yang gagal di beberapa mesin",
-    butir: [
-      "Cadangan data gagal dibuat di beberapa mesin dengan galat versi tidak cocok dari alat cadangan bawaan sistem operasi (alat klien versi 15 menolak server database versi 18). Seluruh proses cadangan kini dikerjakan kode aplikasi sendiri tanpa alat luar sama sekali, sehingga kecocokan versi tidak lagi menjadi syarat - cadangan berfungsi di mesin apa pun.",
-      "Struktur tabel kini ditulis ulang dari sumber yang sama dengan migrasi saat aplikasi boot, sehingga berkas cadangan selalu membawa struktur lengkap dan bisa diterapkan ulang ke database yang sudah terisi maupun yang masih kosong, berkali-kali tanpa konflik.",
-      "Urutan penyalinan data mengikuti hubungan antar tabel (tabel induk lebih dulu) sehingga pemulihan tidak pernah tersandung batasan foreign key; pemulihan juga kini bersifat satu-kesatuan - bila gagal di tengah, database tujuan kembali ke keadaan semula, tidak setengah terisi.",
-      "Penjaga salinan di sisi infrastruktur tidak lagi memanggil alat cadangan eksternal; ia mengisi salinan baru dari berkas cadangan terbaru yang dibuat aplikasi, dan seluruh keputusan failover serta sinkron balik tetap satu sumber di aplikasi.",
-    ],
-  },
-  {
-    versi: "1.4.0",
-    tanggal: "2026-11-17",
-    judul: "Cadangkan data kapan pun + salinan database siaga",
-    butir: [
-      "Tombol Cadangkan Data Sekarang di Pengaturan: salinan penuh database warung (SQL terkompresi .sql.gz yang bisa dibaca manusia) dibuat KAPAN PUN tanpa menunggu jadwal — plus cadangan otomatis tiap jam dan retensi 48 berkas terbaru supaya volume tidak pernah membengkak.",
-      "Berkas cadangan bisa dipulihkan kembali dari halaman yang sama (tabel dibuat ulang lalu diisi) dan tersimpan di volume Docker yang bertahan lintas rebuild container.",
-      "Database SALINAN (db-salinan): saat database pusat down, sistem otomatis pindah menulis ke salinan (failover) — kasir tetap jualan; saat pusat hidup kembali, seluruh transaksi zaman-salinan disinkronkan balik ke pusat (sinkron balik) lalu pusat mengambil alih lagi. Riwayat perpindahan node tampil di Pengaturan supaya pemilik tahu persis kapan itu terjadi.",
-      "Status salinan di Pengaturan menampilkan node yang sedang melayani (pusat/salinan), mode satu-database bila salinan belum diaktifkan, dan tombol pindah manual untuk keadaan darurat.",
-      "Bantuan diagnosis AI yang masih bermasalah: uji koneksi asisten kini mencetak isi balasan mentah penyedia (PROBERAW) sehingga dua wajah HTTP 403 bisa dibedakan — jaringan/IP diblokir di tepi penyedia vs kunci API mati — dari konsol, tanpa menebak.",
-    ],
-  },
-
   {
     versi: "1.3.1",
     tanggal: "2026-11-07",

@@ -30,6 +30,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/neuralforgeio/internal/logger"
 	"github.com/neuralforgeio/internal/middleware"
@@ -183,6 +184,9 @@ func ShellCmdJalankan(w http.ResponseWriter, r *http.Request) {
 
 // GET /api/v1/shell/cmd (DEVELOPER): sejarah + status antrian.
 func ShellCmdSejarah(w http.ResponseWriter, r *http.Request) {
+	// v2.7.0 audit (agen-2 #10): membaca hasil perintah lama kini
+	// tercatat audit (output bisa memuat rahasia yang lolos mask).
+	shelAudit(r, "SHELL_CMD_SEJARAH", "")
 	jalan, id := shell.SedangJalan()
 	OK(w, map[string]interface{}{
 		"sedang_jalan": jalan,
@@ -207,6 +211,19 @@ func ShellCmdDaftar(w http.ResponseWriter, r *http.Request) {
 
 // GET /api/v1/shell/env?buka=KUNCI (DEVELOPER)
 func ShellEnv(w http.ResponseWriter, r *http.Request) {
+	// v2.7.0 audit (agen-2 #2): ?buka= kini HANYA boleh membuka kunci
+	// NON-rahasia (mis. PORT, LOG_DIR). Kunci bertanda Rahasia (JWT_SECRET,
+	// *_API_KEY, DATABASE_URL, PASSWORD) tidak lagi bisa dibuka penuh —
+	// nilai tetap termask permanen supaya sesi dev yang dibajak tidak
+	// bisa menggondol semua rahasia server dalam satu GET.
+	if buka := r.URL.Query().Get("buka"); buka != "" {
+		if shell.KunciRahasia(buka) {
+			shelAudit(r, "SHELL_ENV_BUKA_DITOLAK", buka)
+			Err(w, http.StatusForbidden,
+				"Menampilkan nilai penuh kunci rahasia ("+buka+") tidak diizinkan — baca dari .env server langsung.")
+			return
+		}
+	}
 	buka := r.URL.Query().Get("buka")
 	if buka != "" {
 		shelAudit(r, "SHELL_ENV_BUKA", "kunci="+buka)
@@ -216,6 +233,15 @@ func ShellEnv(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---- Jaringan --------------------------------------------------------------
+
+// GET /api/v1/shell/net/saran (DEVELOPER): daftar alamat ping cepat
+// yang benar untuk perspektif proses (host vs dalam-kontainer).
+// v2.6.0: tanpa ini tombol cepat menyarankan 127.0.0.1:5433 yang hanya
+// benar dari HOST; di dalam compose alamat benar = db:5432.
+func ShellNetSaran(w http.ResponseWriter, r *http.Request) {
+	shelAudit(r, "SHELL_NET_SARAN", "")
+	OK(w, map[string]interface{}{"di_docker": shell.DiDocker(), "saran": shell.SaranNet()})
+}
 
 // POST /api/v1/shell/net/ping (DEVELOPER) body {"host","port"}.
 // v2.4.1 (bug produksi): "periksa" selalu gagal 400 karena (1) UI lama
@@ -241,6 +267,10 @@ func ShellNetPing(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// Request valid tapi sasaran tak terjangkau: 502 (bukan 400)
 		shelAudit(r, "SHELL_NET_PING_GAGAL", req.Host+":"+req.Port)
+		if strings.Contains(err.Error(), "jaringan internal") {
+			Err(w, http.StatusForbidden, err.Error())
+			return
+		}
 		Err(w, http.StatusBadGateway, "Tidak bisa menyambung ke "+req.Host+":"+req.Port+
 			" (5 detik). Di Docker, Postgres pusat = host 5433, salinan = 5434; dari dalam kontainer = db:5432. "+err.Error())
 		return

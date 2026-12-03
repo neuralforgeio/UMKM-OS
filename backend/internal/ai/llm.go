@@ -198,58 +198,52 @@ func berisi(daftar []string, v string) bool {
 	return false
 }
 
-// HasilProbe: hasil GET /models dari server penyedia (run-7). Status = kode
-// HTTP (0 bila tidak terjangkau sama sekali); Tubuh = ISI BALASAN MENTAH
-// penyedia — bukti forensik kegagalan. Dua balisan 403 yang SERUPA di mata
-// gerbang ternyata dua penyakit berbeda:
-//
-//	{"error":{"message":"Forbidden"}}          -> IP/teg jaringan diblokir
-//	                                             (permintaan tak pernah
-//	                                             sampai lapis kunci;
-//	{"error":{"code":"invalid_api_key", ...}}    -> kunci salah/nonaktif
-//
-// Tanpa isi balasan, pemilik hanya melihat "403" dan salah menuduh kuncinya.
-type HasilProbe struct {
-	Status int
-	Tubuh  string
-}
-
-// potongTubuh: satu baris, spasi diratakan, dibatasi 220 karakter —
-// cukup memuat kode galat penyedia tanpa membanjiri konsol.
-func potongTubuh(t string) string {
-	satuBaris := strings.Join(strings.Fields(t), " ")
-	if len(satuBaris) > 220 {
-		satuBaris = satuBaris[:220]
-	}
-	return satuBaris
-}
-
-// ProbeDetail memanggil GET /models dengan kunci yang sama dan
-// mengembalikan status + ISI BALASAN penyedia. Mengembalikan balasan
-// APA ADANYA (tanpa diterjemahkan) supaya umkm-selftest / Gerbang F
-// bisa mencetak PROBERAW — bukti diagnosis host-vs-container run-7.
-func (c *HttpLlmClient) ProbeDetail() HasilProbe {
+// Probe memanggil GET /models dengan kunci yang sama — validasi kunci
+// LANGSUNG di server penyedia tanpa membakar token chat. Mengembalikan
+// status HTTP (0 bila tidak terjangkau).
+func (c *HttpLlmClient) Probe() int {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/models", nil)
 	if err != nil {
-		return HasilProbe{Status: 0, Tubuh: "gagal menyusun permintaan: " + err.Error()}
+		return 0
 	}
 	req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	req.Header.Set("User-Agent", userAgentProduk)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return HasilProbe{Status: 0, Tubuh: "tidak terjangkau: " + err.Error()}
+		return 0
 	}
 	defer res.Body.Close()
-	tubuh, _ := io.ReadAll(io.LimitReader(res.Body, 1<<16))
-	return HasilProbe{Status: res.StatusCode, Tubuh: potongTubuh(string(tubuh))}
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
+	return res.StatusCode
 }
 
-// Probe: bentuk lama yang hanya mengembalikan status HTTP — kini wrapper
-// di atas ProbeDetail (kontrak dipertahankan untuk pemanggil lama).
-func (c *HttpLlmClient) Probe() int {
-	return c.ProbeDetail().Status
+// ProbeDetail (v2.7.0 dipulihkan dari v1.1.1): GET /models membawa
+// status + ISI BALASAN MENTAH (dipotong 4KB) — pembanding diagnosis
+// host-vs-container (pemilik melihat {"Forbidden"} polos = IP docker
+// diblokir penyedia; invalid_api_key = kunci mati).
+type HasilProbe struct {
+	Status int
+	Tubuh  string
+}
+
+func (c *HttpLlmClient) ProbeDetail() HasilProbe {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/models", nil)
+	if err != nil {
+		return HasilProbe{}
+	}
+	req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	req.Header.Set("User-Agent", userAgentProduk)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return HasilProbe{}
+	}
+	defer res.Body.Close()
+	tubuh, _ := io.ReadAll(io.LimitReader(res.Body, 1<<12))
+	return HasilProbe{Status: res.StatusCode, Tubuh: string(tubuh)}
 }
 
 type chatRequest struct {

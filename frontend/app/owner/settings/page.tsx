@@ -5,11 +5,9 @@ import { userMenuUser } from "@/lib/session-user";
 import { auth } from "@/lib/auth";
 import { getOutletContext, outletLogoUrl } from "@/lib/outlet-context";
 import { AssistantAiForm } from "./assistant-ai-form";
-import { OutletLogoForm, OutletProfileForm } from "./settings-forms";
 import { BackupForm } from "./backup-forms";
-import { bacaDbStatus } from "./backup-actions";
-import { goFetch } from "@/lib/api";
-import type { BerkasBackup } from "@/lib/backup";
+import { bacaDbStatus, listBackup } from "./backup-actions";
+import { OutletLogoForm, OutletProfileForm } from "./settings-forms";
 
 import { AppShell } from "@/components/shell/app-shell";
 
@@ -33,19 +31,10 @@ export default async function SettingsPage() {
 
   const logoUrl = outletLogoUrl(outlet);
 
-  // RUN-7: status salinan database + daftar cadangan dibaca server-side
-  // saat render (bacaDbStatus sudah menjaga sesi OWNER/DEVELOPER).
-  // Kegagalan pembacaan TIDAK mematikan halaman: bagian cadangan
-  // menampilkan mode ringkas (null) — pengaturan lain tetap terpakai.
+  // v2.7.0: status cadangan dibaca server-side (bacaDbStatus -> GET
+  // /admin/backup) sebelum render; daftar berkas cadangan sekalian.
   const dbStatus = await bacaDbStatus();
-  let daftarBackup: BerkasBackup[] = [];
-  if (dbStatus && session.user.goToken) {
-    const res = await goFetch<{ jumlah: number; berkas: BerkasBackup[] }>(
-      session.user.goToken,
-      "/admin/backup",
-    );
-    if (res.ok) daftarBackup = res.data.berkas ?? [];
-  }
+  const daftarBackup = await listBackup().catch(() => []);
 
   const INPUT_CLASS =
     "w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-500/20";
@@ -95,6 +84,11 @@ export default async function SettingsPage() {
           {/* v2.5.0: id="asisten-ai" jangkar dari hint panel asisten */}
           <div id="asisten-ai">
             <AssistantAiForm />
+      {/* v2.7.0 dipulihkan: panel cadangan + status node (BackupForm +
+          DbStatusCard membaca bacaDbStatus server-side -> /admin/backup). */}
+      <section className="space-y-4">
+        <BackupForm status={dbStatus} daftar={daftarBackup} />
+      </section>
           </div>
         </section>
 
@@ -211,11 +205,6 @@ export default async function SettingsPage() {
             </p>
           </div>
         </section>
-
-        {/* RUN-7 (frontend 1.4.0): Cadangkan Data kapan pun + status
-            salinan database (pusat/salinan + riwayat failover/sinkron
-            balik) — permintaan pemilik dipenuhi dari halaman ini. */}
-        <BackupForm status={dbStatus} daftar={daftarBackup} />
     </AppShell>
   );
 }
