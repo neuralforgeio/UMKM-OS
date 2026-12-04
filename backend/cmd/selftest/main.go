@@ -62,6 +62,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/neuralforgeio/internal/ai"
 	"github.com/neuralforgeio/internal/backup"
 	"github.com/neuralforgeio/internal/config"
@@ -489,20 +491,30 @@ func ujiSalinan(ctx context.Context) int {
 	}
 	fmt.Println("OK  salinan: backup diterapkan ke database salinan (schema + data + seed)")
 
-	// (3) pusat "down": pindah ke salinan + jualan zaman-salinan
+	// (3) pusat "down": pindah ke salinan + jualan zaman-salinan.
+	// Penanda unik per-run (2.7.2): run sebelumnya memakai teks tetap
+	// sehingga baris uji MENUMPUK (log mesin pemilik: "10 baris
+	// zaman-salinan" padahal run ini menulis 1) dan klaim "data Anda
+	// bersih" jadi tidak akurat. Sekarang: hapus sisa uji lama dulu,
+	// tulis penanda ber-timestamp, dan di akhir siklus baris uji
+	// DIHAPUS dari kedua node — database benar-benar bersih.
+	if _, err := db.Pool.Exec(ctx, `DELETE FROM chat_history WHERE content LIKE 'transaksi zaman salinan (uji)%'`); err != nil {
+		return fatal("SALINAN: gagal membersihkan sisa baris uji lama: %v", err)
+	}
 	if err := db.PaksaPindahKe("salinan"); err != nil {
 		return fatal("SALINAN: gagal pindah ke salinan: %v", err)
 	}
 	fmt.Println("SALINAN_NODE=salinan")
 	fmt.Println("OK  salinan: pusat dianggap down - node aktif sekarang SALINAN")
+	penanda := fmt.Sprintf("transaksi zaman salinan (uji %s)", time.Now().Format("20060102-150405.000"))
 	if _, err := db.Pool.Exec(ctx,
 		`INSERT INTO chat_history (user_id, outlet_id, role, content)
-		 SELECT id, NULL, 'USER', 'transaksi zaman salinan (uji)' FROM users WHERE role='OWNER' LIMIT 1`); err != nil {
+		 SELECT id, NULL, 'USER', $1 FROM users WHERE role='OWNER' LIMIT 1`, penanda); err != nil {
 		return fatal("SALINAN: tulis zaman-salinan gagal: %v", err)
 	}
 	var nZaman int
 	if err := db.Pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM chat_history WHERE content='transaksi zaman salinan (uji)'`).Scan(&nZaman); err != nil || nZaman == 0 {
+		`SELECT COUNT(*) FROM chat_history WHERE content=$1`, penanda).Scan(&nZaman); err != nil || nZaman == 0 {
 		return fatal("SALINAN: baris zaman-salinan tidak terbaca (n=%d err=%v)", nZaman, err)
 	}
 	fmt.Printf("OK  salinan: %d baris zaman-salinan tertulis lewat Pool aktif\n", nZaman)
@@ -514,11 +526,59 @@ func ujiSalinan(ctx context.Context) int {
 	}
 	var nPusat int
 	if err := db.Pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM chat_history WHERE content='transaksi zaman salinan (uji)'`).Scan(&nPusat); err != nil || nPusat != nZaman {
+		`SELECT COUNT(*) FROM chat_history WHERE content=$1`, penanda).Scan(&nPusat); err != nil || nPusat != nZaman {
 		return fatal("SALINAN: baris zaman-salinan TIDAK dipulangkan ke pusat (pusat=%d salinan=%d)", nPusat, nZaman)
 	}
 	fmt.Println("SALINAN_NODE=pusat")
 	fmt.Printf("OK  salinan: sinkron balik memulangkan %d baris zaman-salinan ke PUSAT\n", nPusat)
+
+	// (4b) PENYEGARAN SALINAN (2.7.2): selama pusat aktif, salinan
+	// harus bisa menerima salinan isi pusat kapan pun (loop berkala di
+	// produksi memakai jalur yang sama). Verifikasi: pindahkan dulu
+	// satu baris baru ke pusat, segarkan salinan, lalu pastikan baris
+	// itu TERBACA di salinan — bukti salinan tidak menua diam-diam.
+	if _, err := db.Pool.Exec(ctx,
+		`INSERT INTO chat_history (user_id, outlet_id, role, content)
+		 SELECT id, NULL, 'USER', 'penyegaran salinan (uji)' FROM users WHERE role='OWNER' LIMIT 1`); err != nil {
+		return fatal("SALINAN: tulis baris penyegaran gagal: %v", err)
+	}
+	db.SegarkanSalinanSekarang()
+	pS, err := poolKe(ctx, urlSalinan)
+	if err != nil {
+		return fatal("SALINAN: tidak bisa membuka pool salinan: %v", err)
+	}
+	var nSegar int
+	if err := pS.QueryRow(ctx,
+		`SELECT COUNT(*) FROM chat_history WHERE content='penyegaran salinan (uji)'`).Scan(&nSegar); err != nil || nSegar != 1 {
+		pS.Close()
+		return fatal("SALINAN: penyegaran tidak membawa baris baru ke salinan (n=%d err=%v)", nSegar, err)
+	}
+	pS.Close()
+	fmt.Println("OK  salinan: penyegaran membawa baris pusat terbaru ke salinan (salinan tidak menua)")
+
+	// (4c) BERSIH-BERSIH: hapus baris uji dari PUSAT lalu segarkan
+	// sekali lagi supaya salinan ikut bersih — permintaan lama "data
+	// Anda bersih" kini berlaku untuk kedua node, bukan hanya pusat.
+	if _, err := db.Pool.Exec(ctx,
+		`DELETE FROM chat_history WHERE content LIKE 'transaksi zaman salinan (uji%' OR content='penyegaran salinan (uji)'`); err != nil {
+		return fatal("SALINAN: gagal menghapus baris uji dari pusat: %v", err)
+	}
+	db.SegarkanSalinanSekarang()
+	fmt.Println("OK  salinan: baris uji dibersihkan dari kedua node (data Anda bersih)")
 	fmt.Println("SALINAN=OK")
 	return 0
+}
+
+// poolKe: pool kecil sekali-pakai ke node mana pun (dipakai uji
+// penyegaran untuk membaca salinan langsung, bukan lewat Pool aktif).
+func poolKe(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	p, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.Ping(ctx); err != nil {
+		p.Close()
+		return nil, err
+	}
+	return p, nil
 }

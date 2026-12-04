@@ -120,13 +120,78 @@ func PasangSalinan(berhenti <-chan struct{}, replicaURL string) {
 		foMu.Unlock()
 		return
 	}
-	logger.Info("[db] Salinan database aktif: %s (pusat %s) — pantau tiap %ds, pindah setelah %d gagal",
+	logger.Info("[db] Salinan database aktif: %s (pusat %s) — pantau tiap %ds, pindah setelah %d gagal, segarkan tiap %ds",
 		samarURL(replicaURL), samarURL(urlPusat),
-		config.DbPingIntervalSeconds(), config.DbFailoverAfterFails())
+		config.DbPingIntervalSeconds(), config.DbFailoverAfterFails(), config.DbRefreshSeconds())
 
 	interval := time.Duration(config.DbPingIntervalSeconds()) * time.Second
 	gagalMax := config.DbFailoverAfterFails()
 	go loopKesehatan(berhenti, interval, gagalMax)
+	segarkan := time.Duration(config.DbRefreshSeconds()) * time.Second
+	go loopSegarkanSalinan(berhenti, segarkan)
+}
+
+// loopSegarkanSalinan (2.7.2): selangkala menyalin ulang isi pusat ke
+// salinan selama PUSAT yang aktif. Tanpa ini salinan hanya diisi sekali
+// (dbkeep saat kosong) lalu menua diam-diam — failover memakai data
+// basi dan sinkron balik menimpa pusat dengan versi tua (transaksi di
+// jendela itu hilang). Menyegarkan lewat mesin dump+terapkan yang sama
+// dengan backup berarti hasilnya identik dengan cadangan yang bisa
+// dipulihkan pemilik; interval <= 0 = mati (0 berarti jadwalkan tanpa
+// jeda? tidak — konfigurasi 0 dianggap mati, konsisten Loop backup).
+func loopSegarkanSalinan(berhenti <-chan struct{}, interval time.Duration) {
+	if interval <= 0 {
+		return
+	}
+	tik := time.NewTicker(interval)
+	defer tik.Stop()
+	for {
+		select {
+		case <-berhenti:
+			return
+		case <-tik.C:
+			segarkanSekarang()
+		}
+	}
+}
+
+// segarkanSekarang: satu putaran penyegaran salinan. Hanya berjalan
+// saat node aktif = PUSAT dan keduanya hidup: selama zaman-salinan
+// salinan justru sumber kebenaran (menimpanya = menghapus jualan yang
+// sedang berjalan), dan saat pulih sinkron balik yang memulangkan.
+// gagal = log + coba lagi siklus berikutnya (salinan lama tetap ada,
+// failover darurat masih bisa terjadi ke salinan sedikit tua).
+func segarkanSekarang() {
+	foMu.Lock()
+	if nodeAktif != "pusat" || urlSalinanV == "" {
+		foMu.Unlock()
+		return
+	}
+	urlP, urlS := urlPusat, urlSalinanV
+	foMu.Unlock()
+
+	if !nodeSehat(urlS) {
+		return // salinan down: dbkeep/segala alat tidak bisa menolong
+	}
+	if sinkronFn == nil {
+		return
+	}
+	if err := sinkronFn(urlP, urlS); err != nil {
+		logger.Warn("[db] segarkan salinan gagal (dicoba lagi siklus berikutnya): %v", err)
+		return
+	}
+	var baris int
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if p, err := poolBaru(ctx, urlS); err == nil {
+		_ = p.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&baris)
+		p.Close()
+	}
+	foMu.Lock()
+	riwayatFo = append(riwayatFo, Pindahan{
+		Waktu: time.Now(), Ke: "salinan", Sebab: "penyegaran berkala (bukan perpindahan)", Baris: baris})
+	foMu.Unlock()
+	logger.Info("[db] salinan disegarkan dari pusat (%d baris users tersinkron)", baris)
 }
 
 // siapkanHeartbeat: tabel dbheartbeat di node AKTIF saat ini (pusat saat
@@ -328,6 +393,16 @@ func pindahNode(sebab string) {
 // salinan (aman: data tidak pernah setengah dua node).
 var sinkronMu sync.Mutex
 
+// hitungZamanSalinan: jumlah baris tabel inti di node — dipakai
+// mengukur berapa baris benar-benar BARU dipulangkan (selisih pusat
+// pra vs pasca), bukan total baris tabel yang menyesatkan (pelajaran
+// 2.7.1: log "5 transaksi dipulangkan" padahal 5 = jumlah users).
+func hitungZamanSalinan(ctx context.Context, p *pgxpool.Pool, tabel string) int {
+	var n int
+	_ = p.QueryRow(ctx, "SELECT COUNT(*) FROM "+tabel).Scan(&n)
+	return n
+}
+
 func sinkronBalikKePusat() {
 	sinkronMu.Lock()
 	defer sinkronMu.Unlock()
@@ -346,6 +421,23 @@ func sinkronBalikKePusat() {
 	if sinkronFn == nil {
 		logger.Warn("[db] sinkron balik tidak tersedia (backend tanpa dukungan backup)")
 		return
+	}
+	// ukur PUSAT PRA: baris inti sebelum dipulangkan — bersama hitungan
+	// pasca ini menjadi angka baris yang benar-benar dipulangkan.
+	// Tabel inti = users + products + transactions + chat_history:
+	// selisih totalnya adalah baris baru zaman-salinan yang nyata
+	// (akun baru, produk baru, jualan baru, obrolan baru), bukan
+	// sekadar jumlah users yang tidak berubah saat jualan berjalan.
+	ctxPra, cancelPra := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelPra()
+	praInti := int64(-1)
+	if pPra, err := poolBaru(ctxPra, urlPusat); err == nil {
+		var total int64
+		for _, tb := range []string{"users", "products", "transactions", "chat_history"} {
+			total += int64(hitungZamanSalinan(ctxPra, pPra, tb))
+		}
+		praInti = total
+		pPra.Close()
 	}
 	if err := sinkronFn(urlAktif, urlPusat); err != nil {
 		logger.Error("[db] sinkron balik GAGAL (tetap di salinan): %v", err)
@@ -395,10 +487,19 @@ func sinkronBalikKePusat() {
 		}
 	}
 
-	// Alihkan kembali + catat (baris = jumlah baris users yang
-	// dipulangkan — tabel yang selalu ada di setiap deployment).
-	var barisTx int
-	_ = pPusat.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&barisTx)
+	// Alihkan kembali + catat. Baris = baris inti yang BENAR-BENAR BARU
+	// dipulangkan: jumlah baris (users+products+transactions+chat)
+	// pasca dikurangi pra; pra tak terbaca (-1) -> pakai total pasca
+	// (kasus terburuk tetap informatif, tidak pernah menurunkan angka
+	// yang seharusnya dilaporkan).
+	var pascaInti int64
+	for _, tb := range []string{"users", "products", "transactions", "chat_history"} {
+		pascaInti += int64(hitungZamanSalinan(ctx, pPusat, tb))
+	}
+	barisTx := int(pascaInti)
+	if praInti >= 0 && pascaInti >= praInti {
+		barisTx = int(pascaInti - praInti)
+	}
 	foMu.Lock()
 	nodeAktif = "pusat"
 	gagalPusat = 0
@@ -415,7 +516,7 @@ func sinkronBalikKePusat() {
 		if lama != nil {
 			lama.Close()
 		}
-		logger.Success("[db] SINKRON BALIK SELESAI: pusat kembali aktif (%d transaksi dipulangkan)", barisTx)
+		logger.Success("[db] SINKRON BALIK SELESAI: pusat kembali aktif (%d baris zaman-salinan dipulangkan)", barisTx)
 	} else {
 		logger.Error("[db] pusat sehat tapi pool gagal dibuka: %v", err)
 	}
@@ -486,4 +587,11 @@ func SamarSalinan() string {
 // node aktif memang pusat.
 func PaksaSinkronBalikSekarang() {
 	sinkronBalikKePusat()
+}
+
+// SegarkanSalinanSekarang: jalankan satu putaran penyegaran salinan
+// dari pusat SEKARANG (dipakai umkm-selftest --db membuktikan salinan
+// tidak menua). No-op bila node aktif bukan pusat / salinan kosong.
+func SegarkanSalinanSekarang() {
+	segarkanSekarang()
 }

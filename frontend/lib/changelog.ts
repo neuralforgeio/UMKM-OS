@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.10.1), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.10.2), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,18 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.10.2",
+    tanggal: "2026-12-03",
+    judul: "Salinan database disegarkan berkala + sinkron balik jujur",
+    butir: [
+      "Salinan database kini disegarkan otomatis dari pusat tiap 5 menit (DB_REFRESH_SECONDS, murni Go lewat mesin dump+terapkan yang sama dengan cadangan) — sebelumnya salinan hanya diisi sekali saat kosong lalu menua diam-diam, sehingga failover bisa memakai data basi dan sinkron balik menimpa pusat dengan versi lama; jendela data-hilang terburuk kini dibatasi 5 menit.",
+      "Log sinkron balik jujur: angka yang dilaporkan kini benar-benar menghitung baris BARU yang dipulangkan (selisih pra/pasca), bukan total baris tabel users (dulu \"5 transaksi dipulangkan\" padahal 5 = jumlah akun).",
+      "Uji Gerbang E dibersihkan: baris uji zaman-salinan kini berpenanda unik per-run dan DIHAPUS dari kedua node setelah uji — sebelumnya menumpuk (10 baris di mesin Anda padahal tiap run hanya menulis 1) sehingga klaim \"data Anda bersih\" tidak akurat.",
+      "Gerbang E menguji penyegaran salinan langsung: baris baru yang ditulis ke pusat terbukti tiba di salinan setelah satu putaran penyegaran.",
+      "Skrip pemasangan v1.1.8: sinkronisasi password kedua node kini SENYAP (tidak lagi menampilkan FATAL/[GAGAL] palsu saat menyembuhkan volume lama), dan setelah semua gerbang lolos perubahan otomatis di-commit, di-tag v1.1.8, lalu di-push ke GitHub.",
+    ],
+  },
   {
     versi: "1.10.1",
     tanggal: "2026-11-27",

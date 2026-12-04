@@ -55,7 +55,7 @@ import (
 // mengambil alih lagi (failback); (3) probe GET /models kini membawa
 // ISI BALASAN penyedia (PROBERAW) — dua wajah 403 (IP diblokir tepi
 // penyedia vs kunci mati) akhirnya bisa dibedakan dari konsol.
-const AppVersion = "2.7.1"
+const AppVersion = "2.7.2"
 
 func init() {
 	_ = godotenv.Load()
@@ -207,3 +207,12 @@ func DbPingIntervalSeconds() int { return GetInt("DB_PING_INTERVAL_SECONDS", 5) 
 // DbFailoverAfterFails: berapa ping gagal BERTURUT-TURUT sebelum pool
 // berpindah node (default 3 — toleran terhadap kedip jaringan sesaat).
 func DbFailoverAfterFails() int { return GetInt("DB_FAILOVER_AFTER_FAILS", 3) }
+
+// DbRefreshSeconds: periode penyegaran salinan dari pusat (2.7.2 —
+// selama pusat aktif, isi salinan disalin ulang berkala lewat mesin
+// dump+terapkan yang sama dengan backup). Tanpa ini salinan menua
+// diam-diam sejak terisi pertama (dbkeep hanya mengisi saat KOSONG):
+// failover mendapat data basi dan sinkron balik menimpa pusat dengan
+// versi tua. Default 300 detik = 5 menit — jendela data-hilang paling
+// buruk dibatasi 5 menit; 0 = penyegaran dimatikan (perilaku lama).
+func DbRefreshSeconds() int { return GetInt("DB_REFRESH_SECONDS", 300) }

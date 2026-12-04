@@ -194,6 +194,32 @@ describe("guard anti klaim-kosong run-6 (fitur benar-benar terpasang)", () => {
     const dockerfile = bacaRepo("backend/Dockerfile");
     expect(dockerfile).toContain("/app/backups");
   });
+  it("v2.7.2: salinan disegarkan berkala (loop murni Go + DB_REFRESH_SECONDS)", () => {
+    // Celah tua: salinan hanya diisi dbkeep saat KOSONG lalu menua —
+    // failover mendapat data basi, sinkron balik menimpa pusat dengan
+    // versi tua. Loop penyegaran menutupnya lewat mesin dump+terapkan
+    // yang sama dengan cadangan.
+    const fo = bacaRepo("backend/internal/db/failover.go");
+    expect(fo).toContain("loopSegarkanSalinan");
+    expect(fo).toContain("segarkanSekarang");
+    expect(fo).toContain("SegarkanSalinanSekarang");
+    // segarkan hanya saat PUSAT aktif — selama zaman-salinan, salinan
+    // adalah sumber kebenaran dan tidak boleh ditimpa.
+    expect(fo).toContain('nodeAktif != "pusat"');
+    const cfg = bacaRepo("backend/internal/config/config.go");
+    expect(cfg).toContain("DB_REFRESH_SECONDS");
+    const compose = bacaRepo("docker-compose.yml");
+    expect(compose).toContain("DB_REFRESH_SECONDS");
+    // hitungan baris sinkron balik jujur: selisih pra/pasca 4 tabel
+    // inti, bukan total users.
+    expect(fo).toContain("praInti");
+    expect(fo).toContain("pascaInti");
+    // selftest membuktikan penyegaran + membersihkan baris uji dari
+    // KEDUA node.
+    const st = bacaRepo("backend/cmd/selftest/main.go");
+    expect(st).toContain("SegarkanSalinanSekarang");
+    expect(st).toContain("penyegaran salinan (uji)");
+  });
   it("dbkeep/node.sh memuat re-clone dari berkas cadangan + catatan zaman-salinan", () => {
     const skrip = bacaRepo("dbkeep/node.sh");
     // run-8: dbkeep tidak memanggil pg_dump — re-clone membaca berkas

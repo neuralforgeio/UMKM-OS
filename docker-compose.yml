@@ -128,6 +128,12 @@ services:
       # nonaktif). Dipasang di sini supaya db-salinan langsung
       # dipakai begitu service-nya dinyalakan.
       DATABASE_REPLICA_URL: "postgres://${POSTGRES_USER:-umkm}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db-salinan:5432/${POSTGRES_DB:-umkmos}?sslmode=disable"
+      # 2.7.2 PENYEGARAN SALINAN: selama pusat aktif, isi salinan
+      # disalin ulang berkala dari pusat (default 300 detik = 5
+      # menit; 0 = mati). Tanpa ini salinan menua diam-diam sejak
+      # terisi pertama — failover mendapat data basi dan sinkron
+      # balik menimpa pusat dengan versi tua.
+      DB_REFRESH_SECONDS: ${DB_REFRESH_SECONDS:-300}
       # Satu secret root untuk dua penanda: cookie sesi NextAuth (AUTH_
       # SECRET) dan token JWT backend — rotasi cukup satu tempat di
       # root .env. Kalau kelak ingin terpisah, tambahkan baris
