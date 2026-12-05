@@ -1,0 +1,101 @@
+name: 🔐 Security Report
+description: Report a security vulnerability or data-exposure risk. Please follow responsible disclosure.
+title: "[SECURITY] "
+labels: ["security", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Thank you for reporting responsibly.** 🛡️
+
+        Please describe the issue with enough detail for us to reproduce it.
+        **Do not include live exploit payloads against real data** — a
+        proof-of-concept against your own test instance is enough.
+
+        > ⚠️ **If this is a severe issue (e.g. remote code execution, SQL
+        injection, authentication bypass, or a leak of real customer data),
+        please do NOT open a public issue.** Use GitHub's private vulnerability
+        reporting instead: **Security → Report a vulnerability** on this
+        repository. Public reports of severe issues may be converted to
+        security advisories and taken down.
+
+        > 🔒 **Never include** real passwords, API keys (`gsk_...`), JWT session
+        tokens, or customer personal data. Use `[REDACTED]`.
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How severe do you think this is?
+      options:
+        - Critical — RCE, auth bypass, or mass data exposure
+        - High — privilege escalation, injection, sensitive data leak
+        - Medium — CSRF, XSS with limited reach, weak session handling
+        - Low — hardening suggestion, defense-in-depth
+        - Not sure — please assess
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: What kind of issue is it?
+      options:
+        - Authentication / session (login, JWT, cookies)
+        - Authorization / access control (IDOR, role checks)
+        - Injection (SQL, command, template)
+        - Cross-site scripting (XSS) / CSRF
+        - Sensitive data exposure (logs, backups, receipts)
+        - Secrets in code or config (.env, API keys)
+        - Dependency vulnerability
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the vulnerability
+      description: What is wrong, where (URL / endpoint / file), and what an attacker could achieve.
+      placeholder: |
+        Example: the endpoint /api/v1/... does not check the outlet
+        ownership, so user A can read user B's data by changing the id.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps on your own test instance. You may reference a sanitized request (curl) without secrets.
+      placeholder: |
+        1. Log in as KASIR
+        2. Open ... and change ... in the URL
+        3. The response contains data belonging to another account
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: What is the impact if exploited?
+      description: Who is affected (owner/kasir/customer), and what data or operation is at risk.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggested-fix
+    attributes:
+      label: Suggested fix or mitigation
+      description: If you have an idea (e.g. add an ownership check, sanitize output), tell us. Optional but appreciated.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I used my own test instance and did not attack real deployments or data.
+          required: true
+        - label: I removed all real credentials, tokens and personal data from this report.
+          required: true

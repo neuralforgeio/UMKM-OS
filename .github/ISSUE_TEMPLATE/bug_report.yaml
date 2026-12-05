@@ -1,125 +1,170 @@
-name: Laporan Bug
-description: Ada yang error atau tidak bekerja sebagaimana mestinya? Laporkan di sini.
-labels: ["bug"]
+name: 🐛 Bug Report
+description: Something is broken or not working as expected — report it here.
+title: "[BUG] "
+labels: ["bug", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Terima kasih sudah melaporkan bug! Semakin lengkap laporanmu,
-        semakin cepat kami bisa memperbaikinya. Template ini memakai
-        form GitHub: lampiran FOTO dan VIDEO bisa diseret (drag and
-        drop) ke kotak teks mana pun di bawah, atau ditempel langsung
-        (Ctrl+V) dari clipboard. Format yang otomatis diterima:
-        png, jpg, gif, webp, mp4, webm, mov (maks 10 MB per berkas).
+        **Thank you for taking the time to report a bug!** 🙏
+
+        The more complete your report, the faster we can fix it. This form uses
+        GitHub issue forms: you can **drag & drop screenshots, recordings and
+        log files** into any text box below, or paste directly from the
+        clipboard with `Ctrl+V`.
+
+        *Supported: `png`, `jpg`, `gif`, `webp`, `mp4`, `webm`, `mov`, `txt`, `log`, `json`, `sql.gz` (max 10 MB per file).*
+
+        > ⚠️ **Before you start:** please [search existing issues](https://github.com/umkm-os/umkm-os/issues?q=is%3Aissue%20label%3Abug) first — someone may have already reported this bug. If you find a match, add a 👍 reaction and any extra details there instead of opening a new issue.
+
+        > 🔒 **Never paste real credentials** — passwords, API keys (`gsk_...`), JWT tokens, or database URLs with passwords. Replace them with `[REDACTED]` before submitting.
 
   - type: textarea
-    id: apa-yang-terjadi
+    id: what-happened
     attributes:
-      label: Apa yang terjadi?
-      description: Ceritakan bug-nya. Jika bisa, sertai foto tangkapan layar atau rekaman video langkah mengatasinya (drag and drop berkas ke kotak ini).
+      label: What happened?
+      description: A clear and concise description of the bug. Screenshots or a short screen recording help a lot (drag & drop into this box).
       placeholder: |
-        Contoh: ketika saya klik Periksa di tab Jaringan UMKM2Shell,
-        muncul error 400 dan hasil tidak pernah tampil.
+        Example: when I click "Check" in the UMKM2Shell Network tab,
+        the request fails with HTTP 400 and the result never appears.
     validations:
       required: true
 
   - type: textarea
-    id: apa-yang-diharapkan
+    id: expected
     attributes:
-      label: Apa yang seharusnya terjadi?
-      placeholder: Contoh: hasil ping tampil dengan latensi milidetik.
+      label: What did you expect to happen?
+      placeholder: "Example: the ping result should appear with latency in milliseconds."
     validations:
       required: true
 
   - type: textarea
-    id: langkah-reproduksi
+    id: steps
     attributes:
-      label: Langkah mereproduksi
-      description: Nomori langkahnya supaya kami bisa mengikuti persis. Video singkat sangat membantu (drag and drop .mp4 ke sini).
+      label: Steps to reproduce
+      description: Number the steps so we can follow them exactly. A short `.mp4` recording is the single most helpful attachment (drag & drop it here).
       placeholder: |
-        1. Masuk sebagai DEVELOPER ke /dev/shell
-        2. Buka tab Jaringan
-        3. Klik Periksa
-        4. Muncul 400 Bad Request di console browser
+        1. Log in as DEVELOPER and open /dev/shell
+        2. Go to the Network tab
+        3. Click Check
+        4. The console shows 400 Bad Request
     validations:
       required: true
 
   - type: textarea
-    id: bukti
+    id: evidence
     attributes:
-      label: Bukti (foto / video / log console)
-      description: Seret berkas gambar atau video ke area ini, atau tempel tangkapan layar langsung. Log console / network browser juga berguna (salin-tempel teksnya).
-      placeholder: Drag and drop file di sini atau tempel (Ctrl+V).
+      label: Evidence (screenshots / recordings / console logs)
+      description: Drag & drop image or video files here, or paste (Ctrl+V) a screenshot. Browser console / network logs are also very useful (copy & paste the text).
+      placeholder: Drag & drop files here, or paste from clipboard.
     validations:
       required: false
 
   - type: textarea
-    id: pesan-error
+    id: error-message
     attributes:
-      label: Pesan error lengkap
-      description: Salin-tempel teks error dari console browser, log backend, atau response API (jangan disensor parsial; tandai bagian rahasia dengan [RHSRAHASIA]).
+      label: Full error message
+      description: Copy & paste the exact text from the browser console, backend logs (`docker compose logs --tail 100 backend`), or the API response. Do not partially censor it — mark secret parts with `[REDACTED]`.
       placeholder: |
-        Contoh: POST http://localhost:8080/api/v1/shell/net/ping 400 (Bad Request)
+        Example:
+        POST http://localhost:8080/api/v1/shell/net/ping 400 (Bad Request)
         {"success":false,"error":{"message":"..."}}
     validations:
       required: false
 
   - type: dropdown
-    id: peran-akun
+    id: role
     attributes:
-      label: Peran akun saat bug muncul
+      label: Which account role were you using?
       options:
         - OWNER
         - KASIR
         - DEVELOPER
-        - Belum login (halaman publik / struk digital)
+        - Not logged in (public page / digital receipt)
     validations:
       required: true
 
   - type: dropdown
-    id: halaman
+    id: area
     attributes:
-      label: Halaman / fitur terkait
+      label: Which page / feature is affected?
       options:
-        - POS Kasir (transaksi)
-        - Serah terima / verifikasi
+        - Login / authentication / switch account
+        - Theme / appearance
+        - POS Kasir (transactions)
+        - Handover / verification
         - Refund
-        - Laporan owner (dashboard, produk terlaris)
-        - Manajemen produk / stok
-        - UMKM2Shell (konsol developer)
-        - Sesi / bendera / SQL console
-        - Backup
-        - OSCAR (asisten AI)
-        - Lainnya (jelaskan di kolom cerita)
+        - Owner reports (dashboard, best sellers)
+        - Product / stock management
+        - Analytics page (/owner/analitik)
+        - UMKM2Shell (developer console)
+        - Sessions / feature flags / SQL console
+        - Backup / restore / database failover
+        - OSCAR (AI assistant)
+        - Other (explain in the description)
     validations:
       required: true
 
   - type: input
-    id: versi
+    id: version
     attributes:
-      label: Versi aplikasi
-      description: Terlihat di halaman login atau GET /api/v1/version.
-      placeholder: Contoh: backend 2.5.0 / frontend 1.8.0
+      label: App version
+      description: Shown on the login page, in Settings → About, or via `GET /api/v1/version`.
+      placeholder: "Example: backend 2.7.2 / frontend 1.10.3"
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How is the app running?
+      options:
+        - Docker Compose (recommended setup)
+        - Local development (npm run dev / go run)
+        - Other / not sure
+    validations:
+      required: true
 
   - type: dropdown
     id: browser
     attributes:
-      label: Browser / perangkat
+      label: Browser / device
       options:
-        - Chrome desktop
-        - Firefox desktop
-        - Safari desktop
-        - Chrome Android
-        - Safari iPhone
-        - Aplikasi wrapper (Electron dsb.)
-        - Lainnya
+        - Chrome (desktop)
+        - Firefox (desktop)
+        - Edge (desktop)
+        - Safari (desktop)
+        - Chrome (Android)
+        - Safari (iPhone/iPad)
+        - Wrapper app (Electron etc.)
+        - Other
     validations:
       required: true
 
-  - type: textarea
-    id: catatan-tambahan
+  - type: dropdown
+    id: frequency
     attributes:
-      label: Catatan tambahan
-      description: Konfigurasi lingkungan (Docker compose? port?), frekuensi muncul (selalu / kadang), atau teori penyebab. Bebas.
+      label: How often does it happen?
+      options:
+        - Always (100%)
+        - Often (>50%)
+        - Sometimes
+        - Only once so far
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: I removed all passwords, API keys and tokens from this report.
+          required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Environment details (Docker Compose? custom ports?), workarounds you found, or your theory about the cause. Anything goes.
     validations:
       required: false

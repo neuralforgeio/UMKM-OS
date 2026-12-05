@@ -6,11 +6,14 @@
 // membaca/menulis localStorage dengan kunci itu — dua orang yang
 // berbagi satu browser tetap membawa tema masing-masing.
 //
-// Halaman TANPA sesi (/login, /verify/[code]) tetap memakai kunci
-// generik "theme". Supaya pengalaman tidak "melomcat" (gelap di
-// konsol, tiba-tiba terang di halaman masuk), komponen cermin di
-// bawah menyalin pilihan tema aktif ke kunci generik setiap kali
-// tema diganti saat sedang login.
+// v1.10.3 (permintaan pemilik): DEFAULT PERTAMA KALI = AUTO (system).
+// Tombol ganti tema di halaman login DIHAPUS; halaman login memakai
+// tema otomatis/ikut sistem. Pengguna masih bebas memilih tema
+// TERANG/GELAP dari Pengaturan Tampilan setelah masuk — pilihan itu
+// tersimpan per-pengguna dan dihormati penuh. LoginAutoTheme memastikan
+// halaman TANPA sesi (/login, /verify/[code]) mengikuti sistem KECUALI
+// orang terakhir di mesin itu pernah memilih tema manual lewat cermin
+// dari sesi login (pengalaman tidak "melomcat" saat keluar sesi).
 import { useEffect, useRef } from "react";
 import {
   ThemeProvider as NextThemesProvider,
@@ -52,6 +55,40 @@ function AnonymousThemeMirror({ enabled }: { enabled: boolean }) {
   return null;
 }
 
+/**
+ * LoginAutoTheme (v1.10.3): untuk halaman TANPA sesi (storageKey
+ * generik) — jika belum ada pilihan tersimpan di mesin ini, paksa
+ * tema "system" (auto). Ini menutup celah warisan: pengguna lama
+ * yang dulu menggeser pil tema DI HALAMAN LOGIN meninggalkan kunci
+ * anonim "light"/"dark" — tanpa tombol tema di login, nilai itu
+ * akan mengunci tema login selamanya. Dengan komponen ini, tema
+ * login kembali auto; pilihan manual yang dibuat DARI DALAM sesi
+ * (Pengaturan Tampilan) tetap dihormati lewat cermin AnonymousTheme-
+ * Mirror. Untuk benar-benar kembali ke auto: pilih "Gunakan
+ * Pengaturan Sistem" di Pengaturan Tampilan (menulis "system").
+ */
+function LoginAutoTheme({ enabled }: { enabled: boolean }) {
+  useEffect(() => {
+    if (!enabled) return;
+    try {
+      const tersimpan = window.localStorage.getItem(ANONYMOUS_THEME_KEY);
+      // "system" eksplisit atau belum ada pilihan = sudah auto.
+      // "light"/"dark" = pilihan manual pengguna (dari Pengaturan
+      // Tampilan) — dihormati supaya konsol dan login tidak
+      // melomcat; nilai "system" yang ditulis dari Pengaturan juga
+      // dihormati provider.
+      if (tersimpan === "light" || tersimpan === "dark") return;
+      if (tersimpan !== "system") {
+        window.localStorage.setItem(ANONYMOUS_THEME_KEY, "system");
+      }
+    } catch {
+      // localStorage penuh/diblokir — tema jatuh ke default provider
+      // ("system") yang memang sudah auto. Aman.
+    }
+  }, [enabled]);
+  return null;
+}
+
 export function ThemeProvider({
   children,
   storageKey,
@@ -69,6 +106,7 @@ export function ThemeProvider({
       storageKey={storageKey}
     >
       <AnonymousThemeMirror enabled={isPerUserThemeKey(storageKey)} />
+      <LoginAutoTheme enabled={!isPerUserThemeKey(storageKey)} />
       {children}
     </NextThemesProvider>
   );

@@ -1,0 +1,74 @@
+name: 📖 Documentation Report
+description: Docs are wrong, unclear, or missing — typos, bad examples, outdated instructions.
+title: "[DOCS] "
+labels: ["documentation", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Documentation bugs are real bugs.** 📚
+
+        Wrong docs cost more time than wrong code. Use this form to report
+        anything in `README`, `docs/`, comments, or the in-app help text.
+
+  - type: dropdown
+    id: doc-type
+    attributes:
+      label: Where is the problem?
+      options:
+        - README
+        - docs/ folder (technical docs)
+        - Backend code comments
+        - Frontend code comments
+        - In-app help / UI text
+        - .env.example / configuration sample
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: issue-type
+    attributes:
+      label: What kind of documentation issue?
+      options:
+        - Outdated — describes an old version or removed feature
+        - Incorrect — the instruction is wrong / does not work
+        - Unclear — I followed it and got lost
+        - Missing — topic is not documented at all
+        - Typo / formatting
+    validations:
+      required: true
+
+  - type: textarea
+    id: location
+    attributes:
+      label: Where exactly? (file / section / URL)
+      description: Give the file path and heading, or paste the URL of the page.
+      placeholder: |
+        Example: README.md → "Quick start" → step 3
+        Example: docs/backup.md → section "Restore"
+    validations:
+      required: true
+
+  - type: textarea
+    id: current-text
+    attributes:
+      label: What does it say today?
+      description: Copy & paste the current (wrong) text.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-text
+    attributes:
+      label: What should it say instead?
+      description: If you know the correct instruction, write it. If you don't, describe what confused you — that's enough.
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+    validations:
+      required: false

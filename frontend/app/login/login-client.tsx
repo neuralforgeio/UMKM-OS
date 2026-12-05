@@ -29,7 +29,6 @@ import {
   SimpanSetelahLogin,
   type AkunTersimpan,
 } from "@/lib/akun-tersimpan";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { AuroraBackground } from "@/components/aurora-background";
 
 const FRONTEND_VERSION = "1.3.0";
@@ -326,8 +325,11 @@ export default function LoginClient({
                     </span>
                   </div>
                 </div>
+                {/* v1.10.3: tombol ganti tema DIHAPUS dari halaman login
+                    (permintaan pemilik) — halaman login selalu memakai
+                    tema otomatis/ikut sistem; tema dipilih di Pengaturan
+                    Tampilan setelah masuk. */}
                 <div className="hidden lg:block" />
-                <ThemeToggle />
               </div>
 
               <motion.div
@@ -473,28 +475,29 @@ export default function LoginClient({
                     </div>
                   </div>
                 )}
-                <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                {/* v1.10.3 (permintaan pemilik): SATU checkbox "Ingat saya
+                    (tidak disarankan bila perangkat dipakai umum)" —
+                    menggantikan dua checkbox lama ("Ingat sandi di
+                    perangkat ini" + "Ingat saya" polos yang tidak melakukan
+                    apa-apa). Dicentang = akun DAN sandi diingat di
+                    perangkat ini; kosong = akun tetap tercatat sebagai chip
+                    cepat (tanpa sandi) seperti sebelumnya. */}
+                <label className="mt-3 flex cursor-pointer items-start gap-2 select-none">
                   <input
                     type="checkbox"
                     checked={ingatSandi}
                     onChange={(e) => setIngatSandi(e.target.checked)}
-                    className="size-3.5 accent-blue-600"
+                    className="mt-0.5 size-3.5 rounded accent-blue-600"
                   />
-                  Ingat sandi di perangkat ini (tidak disarankan bila perangkat dipakai umum)
+                  <span className="text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
+                    Ingat saya{" "}
+                    <span className="text-slate-400 dark:text-slate-500">
+                      (tidak disarankan bila perangkat dipakai umum)
+                    </span>
+                  </span>
                 </label>
 
-
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex cursor-pointer items-center gap-2 select-none">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded border-slate-300 bg-white accent-blue-600 dark:border-slate-700 dark:bg-slate-900"
-                    />
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                      Ingat saya
-                    </span>
-                  </label>
+                <div className="flex items-center justify-end pt-1">
                   <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-500">
                     <LuShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
                     Sesi ditandatangani JWT

@@ -65,10 +65,15 @@ describe("run-16: switch account (multi-akun per perangkat)", () => {
     expect(lib).toContain("catch");
   });
 
-  it("login: chip akun tersimpan + checkbox ingat sandi (default mati)", () => {
+  it("login: chip akun tersimpan + checkbox Ingat saya (default mati)", () => {
     const c = bacaFE("app/login/login-client.tsx");
     expect(c).toContain("Akun di perangkat ini");
-    expect(c).toContain("Ingat sandi di perangkat ini");
+    // v1.10.3: SATU checkbox "Ingat saya (tidak disarankan bila
+    // perangkat dipakai umum)" menggantikan dua checkbox lama
+    // ("Ingat sandi di perangkat ini" + "Ingat saya" polos).
+    expect(c).toContain("Ingat saya");
+    expect(c).toContain("(tidak disarankan bila perangkat dipakai umum)");
+    expect(c).not.toContain("Ingat sandi di perangkat ini");
     expect(c).toContain("pilihAkun");
     expect(c).toContain("SimpanSetelahLogin(em, ingatSandi ? pw : undefined)");
     // prefill ?email= dari tautan ganti akun
@@ -77,12 +82,25 @@ describe("run-16: switch account (multi-akun per perangkat)", () => {
     expect(c).toContain('autoComplete="username"');
   });
 
+  it("v1.10.3: tombol ganti tema DIHAPUS dari halaman login (tema auto)", () => {
+    const c = bacaFE("app/login/login-client.tsx");
+    expect(c).not.toContain("ThemeToggle");
+    // halaman login tetap bahasa kaca (guard theme-consistency)
+    expect(c).toContain("AuroraBackground");
+    // provider: halaman tanpa sesi memaksa default system (auto)
+    const p = bacaFE("components/theme-provider.tsx");
+    expect(p).toContain("LoginAutoTheme");
+    expect(p).toContain('defaultTheme="system"');
+  });
+
   it("menu user: tombol Ganti Akun membawa email utk prefill", () => {
     const m = bacaFE("components/user-menu.tsx");
     expect(m).toContain("Ganti Akun");
     expect(m).toContain('name="email"');
     const sb = bacaFE("components/shell/sidebar-user.tsx");
-    expect(sb).toContain("Ganti Akun");
+    // v1.10.3: tombol klasik jadi "Ganti Akun Lain" (jalur fallback
+    // akun tanpa sandi) — popover instan mengambil alih jalur cepat.
+    expect(sb).toContain("Ganti Akun Lain");
     expect(sb).toContain('name="email"');
   });
 
@@ -90,5 +108,31 @@ describe("run-16: switch account (multi-akun per perangkat)", () => {
     const a = bacaFE("lib/logout-action.ts");
     expect(a).toContain("encodeURIComponent");
     expect(a).toContain("/login?email=");
+  });
+
+  it("v1.10.3: popover ganti akun instan — tanpa lewat halaman login", () => {
+    // server action: keluar sesi lama + langsung signIn akun baru
+    const a = bacaFE("lib/ganti-akun-action.ts");
+    expect(a).toContain("gantiAkunAction");
+    expect(a).toContain("signIn");
+    expect(a).toContain("signOut");
+    expect(a).toContain("/login?email=");
+    // popover: daftar akun bersandi per perangkat, satu klik masuk
+    const po = bacaFE("components/popover-ganti-akun.tsx");
+    expect(po).toContain("Ganti akun di perangkat ini");
+    expect(po).toContain("AmbilDaftar");
+    expect(po).toContain("gantiAkunAction");
+    expect(po).toContain('name="password"');
+    // hanya akun BERSANDI yang ditawarkan masuk instan
+    expect(po).toMatch(/a\.sandi === "string"/);
+    // sidebar: hover pemicu membuka popover + bagian instan terpasang
+    // (PopoverGantiAkun dipasang lewat GantiAkunSection di dalamnya)
+    const sb = bacaFE("components/shell/sidebar-user.tsx");
+    expect(sb).toContain("onMouseEnter");
+    expect(sb).toContain("GantiAkunSection");
+    expect(sb).toContain("popover-ganti-akun");
+    // popover sendiri mengeksport kedua komponen itu
+    expect(po).toContain("export function PopoverGantiAkun");
+    expect(po).toContain("export function GantiAkunSection");
   });
 });

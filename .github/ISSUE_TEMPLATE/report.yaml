@@ -1,0 +1,73 @@
+name: 📋 Report / Other
+description: General reports — performance, database & backup health, questions that are not bugs or features.
+title: "[REPORT] "
+labels: ["report", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **General reports and findings.** 📋
+
+        Use this form when your report is not a bug (nothing is broken) and not
+        a feature request (you are not asking for new behavior) — for example:
+        suspicious log output you want reviewed, a database/backup health
+        check you want verified, a performance concern, or an audit of the
+        database failover / cloning / realtime-sync behavior.
+
+        > 🐛 Something broken? Use **Bug Report** instead.
+        > 💡 Want new behavior? Use **Feature Request** instead.
+
+  - type: dropdown
+    id: report-type
+    attributes:
+      label: What kind of report is this?
+      options:
+        - Log output review (something looks suspicious)
+        - Database health / backup verification
+        - Failover / replica / sync-back verification
+        - Performance concern (slow page, slow query)
+        - Data audit (row counts, unexpected values)
+        - Question / how-to
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What did you observe?
+      description: Describe what you saw, where, and when. Attach screenshots or paste the log text (drag & drop files into this box).
+      placeholder: |
+        Example: during installation the console printed "FATAL: password
+        authentication failed" for db-salinan, but the script continued
+        and everything passed afterwards. Is this expected?
+    validations:
+      required: true
+
+  - type: textarea
+    id: log-output
+    attributes:
+      label: Relevant log output
+      description: |
+        Copy & paste text (mark secrets with `[REDACTED]`). Useful sources:
+        - `docker compose logs --tail 100 backend`
+        - `docker compose logs --tail 100 dbkeep`
+        - Browser console / network tab
+      placeholder: Paste log text here.
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Login page footer, Settings → About, or `GET /api/v1/version`.
+      placeholder: "Example: backend 2.7.2 / frontend 1.10.3"
+
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to happen?
+      description: A review, an explanation, a verification, a fix — tell us what "resolved" looks like for you.
+    validations:
+      required: true

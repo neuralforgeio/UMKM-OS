@@ -30,11 +30,14 @@ import {
   UserRound,
 } from "lucide-react";
 import { UserAvatar, type UserMenuUser } from "@/components/user-menu";
+import { GantiAkunSection } from "@/components/popover-ganti-akun";
 import { roleLabelOf } from "@/lib/avatar";
 import { logoutAction } from "@/lib/logout-action";
 
 // Perkiraan tinggi menu (dipakai menempatkan popover DI ATAS pemicu).
-const TINGGI_MENU = 330;
+// v1.10.3: daftar ganti-akun instan menambah tinggi — naikkan
+// perkiraan agar popover tidak menutupi pemicu pada layar pendek.
+const TINGGI_MENU = 430;
 
 export function SidebarUser({
   user,
@@ -94,7 +97,6 @@ export function SidebarUser({
       window.removeEventListener("resize", onViewportChange);
     };
   }, [open, placeMenu]);
-
   const sembunyiText = collapsed ? "lg:hidden" : "";
   const gelap = resolvedTheme === "dark";
   const nama = user.name?.trim() || "Pengguna";
@@ -110,9 +112,17 @@ export function SidebarUser({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        onMouseEnter={() => {
+          // v1.10.3 (permintaan pemilik): popover akun juga terbuka
+          // saat HOVER pemicu — ganti akun jadi sekali gerak mouse.
+          // Klik tetap Toggle untuk perangkat sentuh; hover hanya
+          // MEMBUKA (tidak pernah menutup) supaya tidak "kedip" saat
+          // pointer lewat tak sengaja lalu berhenti di atas pemicu.
+          setOpen(true);
+        }}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Menu akun: profil, tampilan, tema, keluar"
+        title="Menu akun: profil, tampilan, tema, ganti akun, keluar"
         className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-shell-soft ${
           collapsed ? "lg:justify-center lg:px-0" : ""
         }`}
@@ -134,13 +144,16 @@ export function SidebarUser({
       </button>
 
       {/* PORTAL: keluar dari stacking context halaman, menu selalu
-          tampil paling depan (pola v2.2.1). */}
+          tampil paling depan (pola v2.2.1). v1.10.3: onMouseEnter
+          menahan popover tetap terbuka saat pointer berpindah dari
+          pemicu ke isi menu (perilaku hover penuh). */}
       {open &&
         createPortal(
           <div
             ref={menuRef}
             role="menu"
             aria-label="Menu akun"
+            onMouseEnter={() => setOpen(true)}
             style={{
               position: "fixed",
               top: `${menuPos.top}px`,
@@ -206,10 +219,20 @@ export function SidebarUser({
             </nav>
 
             <div className="border-t border-shell-line p-1.5">
-              {/* v1.10.0 run-16 SWITCH ACCOUNT: tombol Ganti Akun keluar
-                  sesi sambil membawa email sebagai ?email= — layar login
-                  langsung mem-pra-isi akun itu (ganti akun = dua klik).
-                  Hidden input name="email" dibaca logoutAction. */}
+              {/* v1.10.3 GANTI AKUN INSTAN (permintaan pemilik: tidak
+                  perlu ke halaman login): daftar akun yang pernah
+                  login di perangkat ini (bersandi — centang "Ingat
+                  saya") langsung di sini; satu klik = keluar sesi lama
+                  + masuk akun itu + redirect sesuai peran. Akun TANPA
+                  sandi memakai jalur klasik di bawah (logout + prefill
+                  email di /login) — tidak ada cara masuk tanpa sandi. */}
+              <GantiAkunSection
+                emailAktif={surel.toLowerCase()}
+                emailSaatIni={surel}
+              />
+              {/* Jalur klasik: tetap tersedia untuk akun tanpa sandi
+                  tersimpan (hidden input name="email" dibaca
+                  logoutAction -> /login?email= pra-isi). */}
               <form action={logoutAction}>
                 <input type="hidden" name="email" value={surel} />
                 <button
@@ -218,7 +241,7 @@ export function SidebarUser({
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-shell-ink-soft transition hover:bg-shell-soft hover:text-shell-ink"
                 >
                   <Repeat className="h-4 w-4 text-shell-muted" />
-                  Ganti Akun
+                  Ganti Akun Lain
                 </button>
               </form>
               {/* Server action (lib/logout-action): cookie sesi dibuang di

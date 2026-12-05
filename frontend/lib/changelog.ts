@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.10.2), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.10.3), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,17 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.10.3",
+    tanggal: "2026-12-04",
+    judul: "Ganti akun instan + halaman login lebih sederhana + template isu GitHub",
+    butir: [
+      "GANTI AKUN INSTAN: fitur ganti akun tidak perlu ke halaman login lagi — saat menu akun di dasar sidebar di-hover atau diklik, muncul daftar profil akun yang pernah login di perangkat ini (yang dicentang \"Ingat saya\"); satu klik = langsung masuk sebagai akun itu tanpa melewati layar login (avatar berinisial + nama + email, gaya pemilih akun aplikasi modern).",
+      "Halaman login kini SATU checkbox \"Ingat saya (tidak disarankan bila perangkat dipakai umum)\" menggantikan dua checkbox lama yang tumpang tindih (\"Ingat sandi di perangkat ini\" + \"Ingat saya\" polos yang tidak melakukan apa-apa).",
+      "Tombol ganti tema DIHAPUS dari halaman login: halaman login selalu memakai tema otomatis (ikut sistem). Default tema pertama kali kini memang otomatis; pilihan manual tetap tersedia lewat Pengaturan Tampilan setelah masuk dan tersimpan per pengguna.",
+      "Template isu GitHub lengkap dalam bahasa Inggris: Bug Report, Feature Request, Security Report (dengan arahan pelaporan privat untuk isu berat), Documentation Report, Report/Other (log & kesehatan database), plus template pull request dan tautan kontak terstruktur.",
+    ],
+  },
   {
     versi: "1.10.2",
     tanggal: "2026-12-03",
