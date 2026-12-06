@@ -55,15 +55,29 @@ describe("entri v1.3.0 memuat era Go murni yang benar benar terpasang", () => {
     expect(gabung).toContain("unik per outlet");
   });
 
-  it("versi terbaru kini 1.10.3; sejarah 1.10.x dan 1.3.x tetap utuh di bawahnya", () => {
-    expect(versiTerbaru()).toBe("1.10.3");
-    expect(CHANGELOG[0].versi).toBe("1.10.3");
+  it("versi terbaru kini 1.10.4; sejarah 1.10.x dan 1.3.x tetap utuh di bawahnya", () => {
+    expect(versiTerbaru()).toBe("1.10.4");
+    expect(CHANGELOG[0].versi).toBe("1.10.4");
+    expect(cariEntri("1.10.3")).not.toBeNull();
     expect(cariEntri("1.10.2")).not.toBeNull();
     expect(cariEntri("1.10.1")).not.toBeNull();
     expect(cariEntri("1.3.1")).not.toBeNull();
     expect(cariEntri("1.3.0")).not.toBeNull();
     expect(cariEntri("1.2.0")).not.toBeNull();
     expect(cariEntri("1.1.1")).not.toBeNull();
+  });
+});
+
+describe("entri v1.10.4 memuat perbaikan ganti akun + keluarkan perangkat", () => {
+  it("butir 1.10.4 menyebut perbaikan logout tak sengaja, daftar lintas perangkat, dan opsi keluarkan perangkat", () => {
+    const entri = cariEntri("1.10.4");
+    expect(entri).not.toBeNull();
+    const gabung = entri!.butir.join(" ");
+    expect(gabung).toContain("GANTI AKUN MALAH LOGOUT");
+    expect(gabung).toContain("SENYAP");
+    expect(gabung).toContain("LINTAS PERANGKAT");
+    expect(gabung).toContain("Keluarkan semua perangkat lain");
+    expect(gabung).toContain("konsol developer");
   });
 });
 

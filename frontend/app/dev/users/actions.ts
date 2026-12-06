@@ -237,10 +237,15 @@ export async function updateAccount(
 // PUT /api/v1/users/{id} {"password": "..."} — patch satu field.
 // Password lama tidak perlu diketahui; sesi berjalan tidak diputus
 // (kecuali akun dinonaktifkan — itu jwt-recheck).
+// v1.10.4: logout_devices=true -> semua sesi akun itu dicabut di
+// server (permintaan pemilik: "kecuali salah satunya ganti password
+// maka otomatis logout semua perangkat yang terhubung bila
+// mencentang pilihan itu").
 
 export async function resetAccountPassword(input: {
   userId: string;
   newPassword: string;
+  logoutDevices?: boolean;
 }): Promise<AccountActionResult> {
   const dev = await devSession();
   if (!dev) return { ok: false, error: DEV_ONLY_ERROR };
@@ -254,7 +259,10 @@ export async function resetAccountPassword(input: {
 
     const res = await goFetch(dev.goToken, `/users/${userId}`, {
       method: "PUT",
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({
+        password,
+        logout_devices: input.logoutDevices === true,
+      }),
     });
     if (!res.ok) {
       return { ok: false, error: res.message };

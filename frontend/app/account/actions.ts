@@ -39,7 +39,7 @@ const ALLOWED_PHOTO_TYPES = new Set([
 ]);
 
 // =====================================================================
-// Ganti password (v1.0.3 — tidak berubah)
+// Ganti password (v1.0.3; v1.10.4 + opsi keluarkan perangkat lain)
 // =====================================================================
 export async function changePasswordAction(
   _prev: AccountActionState,
@@ -53,6 +53,11 @@ export async function changePasswordAction(
   const currentPassword = String(formData.get("current_password") ?? "");
   const newPassword = String(formData.get("new_password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");
+  // v1.10.4 (permintaan pemilik): centang "Keluarkan semua perangkat
+  // lain" -> backend mencabut SEMUA sesi user ini kecuali sesi
+  // pemanggil; perangkat lain diminta login ulang saat permintaan
+  // berikutnya tiba (instan, tanpa menunggu JWT kedaluwarsa).
+  const logoutDevices = formData.get("logout_devices") === "1";
 
   if (!currentPassword) {
     return { ok: false, message: "Password saat ini wajib diisi." };
@@ -68,26 +73,28 @@ export async function changePasswordAction(
     return { ok: false, message: "Konfirmasi password tidak sama." };
   }
 
-  const res = await goFetch<{ message: string }>(
-    token,
-    "/auth/change-password",
-    {
-      method: "POST",
-      body: JSON.stringify({
-        current_password: currentPassword,
-        new_password: newPassword,
-      }),
-    },
-  );
+  const res = await goFetch<{
+    message: string;
+    sessions_killed?: number;
+  }>(token, "/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      logout_devices: logoutDevices,
+    }),
+  });
   if (!res.ok) {
     // Pesan sudah ramah dari backend, mis. "Password saat ini salah".
     return { ok: false, message: res.message };
   }
 
+  const killed = res.data.sessions_killed ?? 0;
   return {
     ok: true,
-    message:
-      "Password berhasil diganti. Sesi ini tetap aktif — login berikutnya memakai password baru.",
+    message: logoutDevices
+      ? `Password berhasil diganti — ${killed} sesi perangkat lain dikeluarkan. Sesi ini tetap aktif.`
+      : "Password berhasil diganti. Sesi ini tetap aktif — login berikutnya memakai password baru.",
   };
 }
 

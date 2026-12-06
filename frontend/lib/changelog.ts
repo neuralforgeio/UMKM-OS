@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.10.3), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.10.4), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,17 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.10.4",
+    tanggal: "2026-12-05",
+    judul: "Perbaikan ganti akun + daftar akun lintas perangkat + keluarkan perangkat saat ganti sandi",
+    butir: [
+      "PERBAIKAN \"GANTI AKUN MALAH LOGOUT\": klik ganti akun tidak lagi melempar Anda ke layar login — sesi lama kini dibuang SENYAP (signOut tanpa redirect) lalu langsung signIn akun tujuan di satu alur yang sama (dulu signOut melempar redirect lebih dulu sehingga signIn tidak pernah tereksekusi).",
+      "DAFTAR AKUN LINTAS PERANGKAT: popover ganti akun kini mengambil SEMUA akun aktif warung dari server — akun utama Anda tampil di perangkat mana pun, bahkan yang belum pernah login di perangkat itu. Akun dengan sandi tersimpan (centang \"Ingat saya\") = satu klik masuk; tanpa sandi = dua klik (email ter-pra-isi, ketik sandi sekali lalu centang \"Ingat saya\" supaya kunjungan berikutnya satu klik).",
+      "GANTI SANDI + KELUARKAN SEMUA PERANGKAT LAIN: halaman Profil Akun kini punya checkbox \"Keluarkan semua perangkat lain\" — dicentang = semua sesi login akun Anda di perangkat lain ditutup instan di server (perangkat yang dipakai mengganti sandi tetap aktif).",
+      "Reset password dari konsol developer juga punya opsi yang sama (default aktif): reset sandi akun kasir/owner sekaligus menutup semua sesi perangkat yang terhubung, sehingga sandi lama yang bocor tidak bisa dipakai lagi di perangkat lain.",
+    ],
+  },
   {
     versi: "1.10.3",
     tanggal: "2026-12-04",

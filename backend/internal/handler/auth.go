@@ -152,9 +152,63 @@ func Me(w http.ResponseWriter, r *http.Request) {
 	OK(w, m)
 }
 
+// AkunPilihan (v2.7.3): satu entri daftar "ganti akun" — cukup untuk
+// menampilkan kartu akun di popover TANPA membocorkan kredensial.
+// has_password selalu false: server tidak pernah mengirim sandi.
+type AkunPilihan struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Role  string `json:"role"`
+}
+
+// GET /api/v1/auth/switch-accounts (v2.7.3, permintaan pemilik:
+// "ganti akun via perangkat lain — akun utama saya tidak ada di
+// pilihan"). Daftar akun aktif dari SERVER, bukan localStorage
+// perangkat: akun yang belum pernah login di perangkat ini pun
+// tetap tampil sehingga semua peran (owner/kasir/developer) bisa
+// masuk dari perangkat mana pun. Menyandikan sandi tetap wajib
+// (tanpa "Ingat saya" di perangkat ini, popover hanya men-pra-isi
+// email di halaman login — tidak ada pintu masuk tanpa sandi).
+// Butuh login: hanya orang yang SUDAH masuk yang boleh melihat
+// daftar akun warung ini.
+func SwitchAccounts(w http.ResponseWriter, r *http.Request) {
+	c := middleware.User(r)
+	barisan, err := db.Pool.Query(r.Context(), `
+		SELECT id, name, email, role FROM users
+		WHERE is_active AND deleted_at IS NULL
+		ORDER BY (id = $1) DESC, name ASC LIMIT 50`, c.UserID)
+	if err != nil {
+		Err(w, http.StatusInternalServerError, "Gagal membaca daftar akun")
+		return
+	}
+	daftar, err := pgx.CollectRows(barisan, pgx.RowToFunc[AkunPilihan](func(row pgx.CollectableRow) (AkunPilihan, error) {
+		var a AkunPilihan
+		err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Role)
+		return a, err
+	}))
+	if err != nil {
+		Err(w, http.StatusInternalServerError, "Gagal membaca daftar akun")
+		return
+	}
+	// Role backend CASHIER tampil sebagai KASIR di frontend —
+	// normalisasi di sini supaya popover tidak perlu menerjemahkan.
+	for i := range daftar {
+		if daftar[i].Role == "CASHIER" {
+			daftar[i].Role = "KASIR"
+		}
+	}
+	OK(w, map[string]interface{}{"accounts": daftar})
+}
+
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`
+	// LogoutDevices (v2.7.3, permintaan pemilik): bila true, SEMUA sesi
+	// user ini di semua perangkat dicabut — kecuali sesi pemanggil
+	// sendiri (supaya yang mengganti password tidak ditendang di
+	// tengah jalan; tombol "Keluar" biasa tersedia untuk itu).
+	LogoutDevices bool `json:"logout_devices"`
 }
 
 // POST /api/v1/auth/change-password
@@ -193,7 +247,29 @@ func ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// v2.7.3 (permintaan pemilik): opsi "keluarkan semua perangkat
+	// lain" saat ganti password — dicabut di database sehingga token
+	// di perangkat lain ditolak INSTAN oleh RequireAuth (tanpa menunggu
+	// JWT kedaluwarsa). Sesi pemanggil dibiarkan hidup supaya yang
+	// mengganti password tetap di dalam aplikasi.
+	dicabut := 0
+	if req.LogoutDevices {
+		tag, errCabut := db.Pool.Exec(r.Context(),
+			`UPDATE sessions SET revoked_at = NOW()
+			 WHERE user_id = $1 AND revoked_at IS NULL AND id <> $2`,
+			c.UserID, c.SessionID)
+		if errCabut != nil {
+			logger.Error("Gagal mencabut sesi lain (user %d): %v", c.UserID, errCabut)
+		} else {
+			dicabut = int(tag.RowsAffected())
+		}
+	}
+
 	LogAudit(r, c.UserID, "CHANGE_PASSWORD", "user", c.UserID, "")
-	logger.Success("Password diganti: user #%d (%s) ip=%s", c.UserID, c.Email, middleware.ClientIP(r))
-	OK(w, map[string]interface{}{"message": "Password berhasil diganti"})
+	logger.Success("Password diganti: user #%d (%s) ip=%s sesi lain dicabut=%d",
+		c.UserID, c.Email, middleware.ClientIP(r), dicabut)
+	OK(w, map[string]interface{}{
+		"message":         "Password berhasil diganti",
+		"sessions_killed": dicabut,
+	})
 }

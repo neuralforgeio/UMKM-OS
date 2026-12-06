@@ -117,9 +117,12 @@ describe("run-16: switch account (multi-akun per perangkat)", () => {
     expect(a).toContain("signIn");
     expect(a).toContain("signOut");
     expect(a).toContain("/login?email=");
-    // popover: daftar akun bersandi per perangkat, satu klik masuk
+    // popover: daftar akun (v1.10.4: sumber utama SERVER lintas
+    // perangkat — judul "Ganti akun" tanpa "di perangkat ini"),
+    // satu klik masuk untuk akun bersandi
     const po = bacaFE("components/popover-ganti-akun.tsx");
-    expect(po).toContain("Ganti akun di perangkat ini");
+    expect(po).toContain("Ganti akun");
+    expect(po).not.toContain("Ganti akun di perangkat ini");
     expect(po).toContain("AmbilDaftar");
     expect(po).toContain("gantiAkunAction");
     expect(po).toContain('name="password"');

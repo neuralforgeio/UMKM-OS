@@ -223,7 +223,7 @@ describe("kontrak lintas-stack era Go murni tetap utuh", () => {
 
   it("backend naik ke 2.7.0 (sejarah 2.0.3 savepoint + rantai cadangan tetap tercatat)", () => {
     expect(bacaRepo("backend/internal/config/config.go")).toContain(
-      'const AppVersion = "2.7.2"',
+      'const AppVersion = "2.7.3"',
     );
     expect(bacaRepo("backend/VERSIONS.csv")).toContain(
       "2.0.3,2026-11-10,HOTFIX",

@@ -119,6 +119,10 @@ function ResetPasswordModal({
   const [pending, startAsync] = useTransition();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // v1.10.4 (permintaan pemilik): opsi keluarkan semua perangkat
+  // saat reset password — default NYALA karena reset dari konsol
+  // biasanya berarti sandi lama bocor/perlu diganti serentak.
+  const [logoutDevices, setLogoutDevices] = useState(true);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -133,6 +137,7 @@ function ResetPasswordModal({
     const result = await resetAccountPassword({
       userId: user.id,
       newPassword: password,
+      logoutDevices,
     });
     if (!result.ok) {
       setError(result.error);
@@ -202,6 +207,23 @@ function ResetPasswordModal({
             Password lama tidak perlu diketahui. Berlaku untuk login berikutnya;
             sesi yang sedang berjalan tidak diputus.
           </p>
+          {/* v1.10.4: keluarkan semua perangkat — sesi akun ini di
+              perangkat lain dicabut instan di server. */}
+          <label className="flex cursor-pointer items-start gap-2 select-none">
+            <input
+              type="checkbox"
+              checked={logoutDevices}
+              onChange={(e) => setLogoutDevices(e.target.checked)}
+              className="mt-0.5 size-3.5 rounded accent-amber-600"
+            />
+            <span className="text-xs leading-relaxed font-medium text-slate-600 dark:text-slate-300">
+              Keluarkan semua perangkat yang terhubung{" "}
+              <span className="text-slate-400 dark:text-slate-500">
+                (semua sesi login akun ini ditutup — perangkat lain
+                diminta login ulang dengan sandi baru)
+              </span>
+            </span>
+          </label>
         </div>
 
         <div className="mt-6 flex items-center justify-end space-x-3 border-t border-slate-200 dark:border-slate-800 pt-4">

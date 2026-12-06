@@ -1,28 +1,31 @@
 "use server";
 
-// Aksi GANTI AKUN LANGSUNG (v1.10.3, permintaan pemilik: "ganti akun
-// tidak perlu ke halaman login — hover/klik memunculkan profil akun
-// yang pernah login di perangkat ini"). Dipanggil popover akun
-// tersimpan di menu akun sidebar: satu klik = langsung masuk sebagai
-// akun itu TANPA melewati /login.
+// Aksi GANTI AKUN LANGSUNG (v1.10.4 — perbaikan bug lapangan pemilik:
+// "klik ganti akun malah ke logout"). Alur v1.10.3 memakai
+// signOut({redirectTo:"/"}) SEBELUM signIn — di Auth.js v5 server
+// action, signOut dengan redirectTo SELALU melempar NEXT_REDIRECT;
+// lemparan itu menghentikan action sebelum signIn sempat jalan,
+// jadi pengguna jatuh ke "/" tanpa sesi -> middleware lempar ke
+// /login. Tampak seperti "ganti akun = logout".
 //
-// Alur:
-// 1. Bila sedang login sebagai akun LAIN: signOut dulu (cookie sesi
-//    lama dibuang di server) — tanpa redirect ke /login.
-// 2. signIn credentials dengan sandi tersimpan di perangkat
-//    (sandi hanya ada bila pengguna pernah mencentang "Ingat saya"
-//    di halaman login; popover hanya menawarkan akun bersandi untuk
-//    masuk instan).
-// 3. Berhasil -> redirect ke "/" (middleware mengarahkan sesuai peran).
-//    Gagal (sandi sudah diganti di server, akun dinonaktifkan, dll)
-//    -> redirect ke /login?email=... supaya pengguna memasukkan sandi
-//    baru; entri sandinya dihapus dari daftar perangkat oleh efek
-//    samping login (sandu salah tidak pernah nempel — guard v2.7.0).
+// Alur v1.10.4:
+// 1. signOut({ redirect: false }) — cookie sesi lama dibuang TANPA
+//    melempar; eksekusi lanjut ke signIn di frame yang sama.
+// 2. signIn credentials (redirect: true) — melempar NEXT_REDIRECT
+//    yang ditelan framework -> cookie sesi baru terpasang -> mendarat
+//    di "/" sesuai peran. Sandi diambil dari perangkat ("Ingat saya")
+//    atau diketik pengguna di halaman login bila tidak tersimpan.
+// 3. Sandi salah/akun nonaktif -> redirect ke /login?email=... yang
+//    pra-isi (dua klik) — entri sandi salah juga dibuang dari
+//    perangkat oleh efek samping halaman login (guard v2.7.0).
 //
 // Sandi TIDAK PERNAH dikirim ke mana pun selain endpoint login yang
 // biasa (backend /auth/login via NextAuth credentials).
 
 import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { goFetch } from "@/lib/api";
 import { signIn, signOut } from "@/lib/auth";
 
 function isNextRedirectError(error: unknown): boolean {
@@ -32,6 +35,41 @@ function isNextRedirectError(error: unknown): boolean {
     typeof error.digest === "string" &&
     error.digest.startsWith("NEXT_REDIRECT")
   );
+}
+
+// ambilAkunServer (v1.10.4): daftar SEMUA akun aktif dari backend
+// (GET /auth/switch-accounts) — sumber lintas perangkat untuk
+// popover ganti akun. Gagal (offline/sesi mati) = daftar kosong;
+// pemanggil turun anggun ke localStorage perangkat.
+export async function ambilAkunServer(): Promise<
+  { id: number; nama: string; email: string; role: "OWNER" | "KASIR" | "DEVELOPER" }[]
+> {
+  try {
+    const session = await auth();
+    const token = session?.user?.goToken;
+    if (!token) return [];
+    const res = await goFetch<{
+      accounts?: {
+        id?: number;
+        name?: string;
+        email?: string;
+        role?: string;
+      }[];
+    }>(token, "/auth/switch-accounts");
+    if (!res.ok || !res.data?.accounts) return [];
+    const peran = (r: string | undefined): "OWNER" | "KASIR" | "DEVELOPER" =>
+      r === "DEVELOPER" ? "DEVELOPER" : r === "KASIR" || r === "CASHIER" ? "KASIR" : "OWNER";
+    return res.data.accounts
+      .filter((a) => typeof a?.email === "string" && a.email.includes("@"))
+      .map((a) => ({
+        id: typeof a.id === "number" ? a.id : 0,
+        nama: typeof a.name === "string" ? a.name : "",
+        email: (a.email as string).trim().toLowerCase(),
+        role: peran(a.role),
+      }));
+  } catch {
+    return [];
+  }
 }
 
 export async function gantiAkunAction(formData: FormData): Promise<void> {
@@ -51,11 +89,11 @@ export async function gantiAkunAction(formData: FormData): Promise<void> {
 
   const surel = email.trim().toLowerCase();
 
-  // Akun lama dikeluarkan dulu TANPA mampir ke /login (redirectTo "/"
-  // ditelan signIn di bawah — signOut tanpa redirect juga sah; kita
-  // beri redirectTo "/" supaya bila signIn gagal total pengguna
-  // mendarat di aplikasi, bukan di login yang justru mau dihindari).
-  await signOut({ redirectTo: "/" });
+  // v1.10.4 FIX: redirect:false — cookie sesi lama dibuang SENYAP
+  // tanpa melempar NEXT_REDIRECT, sehingga signIn di bawah benar-benar
+  // tereksekusi. (v1.10.3 melempar di sini -> signIn tak pernah jalan
+  // -> pengguna ter-logout.)
+  await signOut({ redirect: false });
 
   try {
     await signIn("credentials", {
@@ -69,14 +107,13 @@ export async function gantiAkunAction(formData: FormData): Promise<void> {
     }
     // Sandi tersimpan sudah tidak berlaku / akun nonaktif: hantar ke
     // layar login dengan email ter-pra-isi (dua klik) — sama seperti
-    // perilaku lama, hanya terjadi saat sandi berubah.
+    // perilaku lama, hanya terjadi saat sandi berubah. redirect()
+    // adalah mekanisme sah server action (melempar NEXT_REDIRECT yang
+    // ditelan framework — bukan error).
     if (error instanceof AuthError) {
-      await signOut({
-        redirectTo: "/login?email=" + encodeURIComponent(surel),
-      });
-      return;
+      redirect("/login?email=" + encodeURIComponent(surel));
     }
     console.error("gantiAkunAction failed:", error);
-    await signOut({ redirectTo: "/login?email=" + encodeURIComponent(surel) });
+    redirect("/login?email=" + encodeURIComponent(surel));
   }
 }

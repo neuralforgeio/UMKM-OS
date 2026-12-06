@@ -13,6 +13,7 @@ import (
 
 	"github.com/neuralforgeio/internal/auth"
 	"github.com/neuralforgeio/internal/db"
+	"github.com/neuralforgeio/internal/logger"
 	"github.com/neuralforgeio/internal/middleware"
 )
 
@@ -235,6 +236,10 @@ type UserUpdatePayload struct {
 	Role     *string `json:"role"`
 	IsActive *bool   `json:"is_active"`
 	Password string  `json:"password"` // opsional: isi kalau mau reset password akun ini
+	// LogoutDevices (v2.7.3, permintaan pemilik): dipakai bersama
+	// password reset dari konsol — true = semua sesi akun itu
+	// dicabut (perangkat lain diminta login ulang dengan sandi baru).
+	LogoutDevices bool `json:"logout_devices"`
 	// OutletID (v1.4.0): nil = tidak diubah; 0 = LEPAS ikatan outlet;
 	// >0 = ikat ke outlet itu. Sentinel 0 dibutuhkan karena JSON null
 	// pada patch parsial berarti "jangan sentuh field ini".
@@ -481,6 +486,26 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 		changes = append(changes, "RESET PASSWORD")
 	}
 	LogAudit(r, c.UserID, "UPDATE_USER", "user", u.ID, u.Email+" — "+strings.Join(changes, ", "))
+
+	// v2.7.3 (permintaan pemilik): reset password + "keluarkan semua
+	// perangkat" — semua sesi AKUN ITU dicabut di database sehingga
+	// token di perangkat lain ditolak instan oleh RequireAuth. Sesi
+	// pemanggil (developer/owner) tidak tersentuh: target selain
+	// akun sendiri. Bila target = akun sendiri, sesi sekarang ikut
+	// dicabut? TIDAK — tombol ini untuk mengamankan perangkat LAIN;
+	// sesi pemanggil dibiarkan hidup (konsol tetap terbuka untuk
+	// menyelesaikan pekerjaan).
+	if hash != nil && req.LogoutDevices {
+		tag, errCabut := db.Pool.Exec(ctx,
+			`UPDATE sessions SET revoked_at = NOW()
+			 WHERE user_id = $1 AND revoked_at IS NULL AND id <> $2`,
+			id, c.SessionID)
+		if errCabut != nil {
+			logger.Error("Gagal mencabut sesi user #%d: %v", id, errCabut)
+		} else {
+			logger.Success("Reset password: %d sesi user #%d dicabut", tag.RowsAffected(), id)
+		}
+	}
 	OK(w, u)
 }
 

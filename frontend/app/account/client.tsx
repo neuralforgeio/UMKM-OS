@@ -325,6 +325,10 @@ export function AccountForm() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  // v1.10.4 (permintaan pemilik): opsi "keluarkan semua perangkat
+  // lain" saat ganti password — sesi di perangkat lain dicabut di
+  // server; default MATI supaya perilaku lama tetap terjaga.
+  const [logoutDevices, setLogoutDevices] = useState(false);
   const confirmMismatch =
     confirmPassword.length > 0 && confirmPassword !== newPassword;
 
@@ -383,6 +387,27 @@ export function AccountForm() {
           </p>
         )}
       </div>
+
+      {/* v1.10.4: opsi keluarkan semua perangkat lain — sesi device
+          lain dicabut server-side; sesi perangkat ini tetap hidup. */}
+      <label className="flex cursor-pointer items-start gap-2 select-none">
+        <input
+          type="checkbox"
+          checked={logoutDevices}
+          onChange={(e) => setLogoutDevices(e.target.checked)}
+          className="mt-0.5 size-3.5 rounded accent-blue-600"
+        />
+        <span className="text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
+          Keluarkan semua perangkat lain{" "}
+          <span className="text-slate-400 dark:text-slate-500">
+            (semua sesi login perangkat lain ditutup — perangkat ini
+            tetap aktif)
+          </span>
+        </span>
+      </label>
+      {logoutDevices && (
+        <input type="hidden" name="logout_devices" value="1" />
+      )}
 
       <StatusMessage state={state} />
 
