@@ -119,10 +119,12 @@ func main() {
 
 			priv.Get("/auth/me", handler.Me)
 			priv.Post("/auth/change-password", handler.ChangePassword)
-			// v2.7.3: daftar akun aktif untuk popover ganti akun
-			// lintas perangkat (semua role, dari server — bukan
-			// localStorage perangkat).
-			priv.Get("/auth/switch-accounts", handler.SwitchAccounts)
+			// v2.7.4: GET /auth/switch-accounts DICABUT — daftar
+			// ganti akun kembali LOKAL per perangkat (laporan
+			// pemilik v1.1.9: hanya akun yang pernah login di
+			// perangkat ini dan belum di-logout yang boleh tampil;
+			// daftar server memunculkan semua akun warung dan
+			// membuat menu menjulur ke bawah).
 
 			// Profil mandiri (v1.7.0): semua peran mengelola
 			// nama/email/foto akunnya SENDIRI. Terpisah dari

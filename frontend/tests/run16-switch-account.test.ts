@@ -93,49 +93,47 @@ describe("run-16: switch account (multi-akun per perangkat)", () => {
     expect(p).toContain('defaultTheme="system"');
   });
 
-  it("menu user: tombol Ganti Akun membawa email utk prefill", () => {
+  it("menu user: tombol Ganti Akun ada di kedua menu (v1.10.5 tanpa prefill email)", () => {
     const m = bacaFE("components/user-menu.tsx");
     expect(m).toContain("Ganti Akun");
-    expect(m).toContain('name="email"');
+    // v1.10.5: logout TIDAK lagi membawa email — akun yang keluar
+    // justru harus hilang dari daftar ganti akun (CatatKeluar).
+    expect(m).not.toContain('name="email"');
+    expect(m).toContain("CatatKeluar");
     const sb = bacaFE("components/shell/sidebar-user.tsx");
-    // v1.10.3: tombol klasik jadi "Ganti Akun Lain" (jalur fallback
-    // akun tanpa sandi) — popover instan mengambil alih jalur cepat.
-    expect(sb).toContain("Ganti Akun Lain");
-    expect(sb).toContain('name="email"');
+    // v1.10.5: tombol pemicu flyout menggantikan "Ganti Akun Lain".
+    expect(sb).not.toContain("Ganti Akun Lain");
+    expect(sb).toContain("TombolPemicuGantiAkun");
+    expect(sb).not.toContain('name="email"');
   });
 
-  it("logout action membawa ?email= (ganti akun cepat)", () => {
+  it("logout action TIDAK lagi membawa ?email= (v1.10.5)", () => {
     const a = bacaFE("lib/logout-action.ts");
-    expect(a).toContain("encodeURIComponent");
-    expect(a).toContain("/login?email=");
+    expect(a).not.toContain("?email=");
+    expect(a).toContain('redirectTo: "/login"');
   });
 
-  it("v1.10.3: popover ganti akun instan — tanpa lewat halaman login", () => {
-    // server action: keluar sesi lama + langsung signIn akun baru
+  it("v1.10.5: flyout ganti akun — tombol pemicu + daftar di samping", () => {
+    // server action: SATU signIn menimpa cookie sesi lama (tanpa
+    // pemakaian signOut — komentar sejarah boleh menyebutnya;
+    // larangan tegas ada di guard run-18).
     const a = bacaFE("lib/ganti-akun-action.ts");
     expect(a).toContain("gantiAkunAction");
     expect(a).toContain("signIn");
-    expect(a).toContain("signOut");
+    expect(a).not.toMatch(/[^/*\s]signOut\(/);
     expect(a).toContain("/login?email=");
-    // popover: daftar akun (v1.10.4: sumber utama SERVER lintas
-    // perangkat — judul "Ganti akun" tanpa "di perangkat ini"),
-    // satu klik masuk untuk akun bersandi
+    // flyout: daftar akun lokal, tombol pemicu + portal di samping
     const po = bacaFE("components/popover-ganti-akun.tsx");
     expect(po).toContain("Ganti akun");
-    expect(po).not.toContain("Ganti akun di perangkat ini");
     expect(po).toContain("AmbilDaftar");
     expect(po).toContain("gantiAkunAction");
     expect(po).toContain('name="password"');
-    // hanya akun BERSANDI yang ditawarkan masuk instan
-    expect(po).toMatch(/a\.sandi === "string"/);
-    // sidebar: hover pemicu membuka popover + bagian instan terpasang
-    // (PopoverGantiAkun dipasang lewat GantiAkunSection di dalamnya)
+    expect(po).toContain("export function TombolPemicuGantiAkun");
+    expect(po).toContain("createPortal");
+    // sidebar: tombol pemicu dipasang di menu akun
     const sb = bacaFE("components/shell/sidebar-user.tsx");
     expect(sb).toContain("onMouseEnter");
-    expect(sb).toContain("GantiAkunSection");
+    expect(sb).toContain("TombolPemicuGantiAkun");
     expect(sb).toContain("popover-ganti-akun");
-    // popover sendiri mengeksport kedua komponen itu
-    expect(po).toContain("export function PopoverGantiAkun");
-    expect(po).toContain("export function GantiAkunSection");
   });
 });

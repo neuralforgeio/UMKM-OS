@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.10.4), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.10.5), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,17 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.10.5",
+    tanggal: "2026-12-06",
+    judul: "Perbaikan total ganti akun: flyout di samping, klik benar-benar pindah, akun logout hilang",
+    butir: [
+      "KLIK AKUN BENAR-BENAR PINDAH: aksi ganti akun ditulis ulang — kini satu signIn yang menimpa cookie sesi lama (tanpa signOut sama sekali), jadi klik akun langsung membawa Anda masuk sebagai akun itu; dulu kombinasi buang-cookie + pasang-cookie membuat halaman diam di tempat (\"ngebug tidak ke mana-mana\").",
+      "GANTI AKUN JADI FLYOUT DI SAMPING: daftar akun tidak lagi menempel di dalam menu akun (penyebab menu menjulur jauh ke bawah melebihi layar). Cukup hover atau klik tombol \"Ganti Akun\" — kotak daftar akun muncul DI SAMPING menu, dan menutup sendiri saat mouse menjauh atau Escape ditekan.",
+      "HANYA AKUN YANG MASIH \"HIDUP\" DI PERANGKAT INI: daftar kembali bersumber lokal per perangkat — bila Anda hanya pernah login 2 akun di sini, yang tampil hanya itu (dikurangi akun aktif), bukan seluruh akun warung. Tombol Keluar kini MENGHAPUS akun dari daftar: owner@umkm.local yang sudah Anda logout tidak akan muncul lagi sebagai pilihan ganti akun.",
+      "KARTU AKUN LEBIH INFORMATIF + BISA DIHAPUS: tiap kartu memperlihatkan nama, peran (Owner/Kasir/Developer), dan email; tombol × menghapus akun dari daftar perangkat; akun tanpa sandi tersimpan bertanda \"ketik sandi\" (dua klik: email ter-pra-isi).",
+    ],
+  },
   {
     versi: "1.10.4",
     tanggal: "2026-12-05",

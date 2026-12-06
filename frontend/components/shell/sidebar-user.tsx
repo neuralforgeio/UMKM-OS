@@ -25,19 +25,19 @@ import {
   LogOut,
   Moon,
   Palette,
-  Repeat,
   Sun,
   UserRound,
 } from "lucide-react";
 import { UserAvatar, type UserMenuUser } from "@/components/user-menu";
-import { GantiAkunSection } from "@/components/popover-ganti-akun";
+import { TombolPemicuGantiAkun } from "@/components/popover-ganti-akun";
 import { roleLabelOf } from "@/lib/avatar";
+import { CatatKeluar, PerbaruiLabel } from "@/lib/akun-tersimpan";
 import { logoutAction } from "@/lib/logout-action";
 
 // Perkiraan tinggi menu (dipakai menempatkan popover DI ATAS pemicu).
-// v1.10.3: daftar ganti-akun instan menambah tinggi — naikkan
-// perkiraan agar popover tidak menutupi pemicu pada layar pendek.
-const TINGGI_MENU = 430;
+// v1.10.5: daftar akun pindah ke FLYOUT DI SAMPING (bukan di dalam
+// menu) — menu kembali pendek, perkiraan diturunkan kembali.
+const TINGGI_MENU = 300;
 
 export function SidebarUser({
   user,
@@ -101,6 +101,16 @@ export function SidebarUser({
   const gelap = resolvedTheme === "dark";
   const nama = user.name?.trim() || "Pengguna";
   const surel = user.email ?? "";
+
+  // v1.10.5: sinkronkan nama + peran akun AKTIF ke daftar akun
+  // perangkat — kartu di flyout "Ganti Akun" selalu memperlihatkan
+  // identitas segar (mis. nama baru setelah ubah profil) tanpa
+  // menunggu login ulang. Sandi & urutan LRU tidak tersentuh.
+  useEffect(() => {
+    if (surel.includes("@")) {
+      PerbaruiLabel(surel, user.name, user.role);
+    }
+  }, [surel, user.name, user.role]);
 
   return (
     <div
@@ -219,35 +229,26 @@ export function SidebarUser({
             </nav>
 
             <div className="border-t border-shell-line p-1.5">
-              {/* v1.10.3 GANTI AKUN INSTAN (permintaan pemilik: tidak
-                  perlu ke halaman login): daftar akun yang pernah
-                  login di perangkat ini (bersandi — centang "Ingat
-                  saya") langsung di sini; satu klik = keluar sesi lama
-                  + masuk akun itu + redirect sesuai peran. Akun TANPA
-                  sandi memakai jalur klasik di bawah (logout + prefill
-                  email di /login) — tidak ada cara masuk tanpa sandi. */}
-              <GantiAkunSection
+              {/* v1.10.5 GANTI AKUN (permintaan pemilik run v1.1.9):
+                  tombol "Ganti Akun" di menu — hover/klik memunculkan
+                  KOTAK FLYOUT DI SAMPING menu berisi akun yang pernah
+                  login di perangkat ini dan belum di-logout (bersandi =
+                  satu klik masuk; tanpa sandi = login pra-isi email).
+                  Daftar TIDAK lagi dirender di dalam menu — menu akun
+                  kembali pendek, tidak menjuruskan sidebar ke bawah. */}
+              <TombolPemicuGantiAkun
                 emailAktif={surel.toLowerCase()}
-                emailSaatIni={surel}
+                menuRef={menuRef}
               />
-              {/* Jalur klasik: tetap tersedia untuk akun tanpa sandi
-                  tersimpan (hidden input name="email" dibaca
-                  logoutAction -> /login?email= pra-isi). */}
-              <form action={logoutAction}>
-                <input type="hidden" name="email" value={surel} />
-                <button
-                  type="submit"
-                  role="menuitem"
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-shell-ink-soft transition hover:bg-shell-soft hover:text-shell-ink"
-                >
-                  <Repeat className="h-4 w-4 text-shell-muted" />
-                  Ganti Akun Lain
-                </button>
-              </form>
               {/* Server action (lib/logout-action): cookie sesi dibuang di
-                  server lalu dilempar ke /login, sama dengan tombol Keluar
-                  lama di topbar. */}
-              <form action={logoutAction}>
+                  server lalu dilempar ke /login. v1.10.5: Keluar juga
+                  MENGHAPUS akun ini dari daftar ganti akun perangkat
+                  (CatatKeluar di client sebelum submit) — akun yang sudah
+                  dikeluarkan tidak pernah tampil lagi sebagai pilihan. */}
+              <form
+                action={logoutAction}
+                onSubmit={() => CatatKeluar(surel)}
+              >
                 <button
                   type="submit"
                   role="menuitem"

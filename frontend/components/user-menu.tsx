@@ -39,6 +39,7 @@ import {
   userPhotoUrl,
 } from "@/lib/avatar";
 import { logoutAction } from "@/lib/logout-action";
+import { CatatKeluar } from "@/lib/akun-tersimpan";
 
 export type UserMenuUser = {
   name: string | null;
@@ -227,24 +228,29 @@ export function UserMenu({
             </nav>
 
             <div className="border-t border-slate-100 p-1.5 dark:border-slate-800">
-              {/* v1.10.0 run-16 SWITCH ACCOUNT: keluar + pra-isi email
-                  ini di halaman login; daftar akun lain tinggal satu
-                  klik chip (lihat lib/akun-tersimpan.ts). */}
-              <form action={logoutAction}>
-                <input type="hidden" name="email" value={user?.email ?? ""} />
-                <button
-                  type="submit"
-                  role="menuitem"
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
-                >
-                  <UserRoundCog className="h-4 w-4" />
-                  Ganti Akun
-                </button>
-              </form>
-              {/* Server action (lib/logout-action) — cookie sesi dibuang di
-                  server lalu dilempar ke /login, sama dengan tombol Keluar
-                  lama, kini jadi satu pintu di semua halaman. */}
-              <form action={logoutAction}>
+              {/* v1.10.5: "Ganti Akun" = login akun lain tanpa pra-isi
+                  (akun yang logout memang tidak boleh tercatat lagi —
+                  lihat CatatKeluar di bawah). Daftar cepat perangkat
+                  tetap tersedia di menu akun SIDEBAR (flyout di
+                  samping). */}
+              <Link
+                href="/login"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+              >
+                <UserRoundCog className="h-4 w-4" />
+                Ganti Akun
+              </Link>
+              {/* Server action (lib/logout-action) — cookie sesi dibuang
+                  di server lalu dilempar ke /login. v1.10.5: Keluar juga
+                  MENGHAPUS akun ini dari daftar ganti akun perangkat —
+                  akun yang sudah dikeluarkan tidak pernah tampil lagi
+                  sebagai pilihan (laporan pemilik run v1.1.9). */}
+              <form
+                action={logoutAction}
+                onSubmit={() => CatatKeluar(user?.email ?? "")}
+              >
                 <button
                   type="submit"
                   role="menuitem"
