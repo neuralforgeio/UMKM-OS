@@ -72,7 +72,7 @@ export function SidebarNavSection({
       {bagian.map((bagianSatu) => (
         <div key={bagianSatu.title} className="mb-5">
           <p
-            className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-shell-muted ${sembunyiText}`}
+            className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-shell-sidebar-muted ${sembunyiText}`}
           >
             {bagianSatu.title}
           </p>
@@ -86,17 +86,15 @@ export function SidebarNavSection({
                     href={item.href}
                     title={collapsed ? item.label : undefined}
                     aria-current={sedangAktif ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition ${
                       sedangAktif
-                        ? "border-shell-primary/25 bg-shell-primary/15 text-shell-primary-strong"
-                        : "border-transparent text-shell-ink-soft hover:bg-shell-soft hover:text-shell-ink"
+                        ? "bg-shell-primary text-white shadow-sm"
+                        : "text-shell-sidebar-ink-soft hover:bg-white/5 hover:text-shell-sidebar-ink"
                     } ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
                   >
                     <Ikon
                       className={`h-4 w-4 shrink-0 ${
-                        sedangAktif
-                          ? "text-shell-primary-strong"
-                          : "opacity-80"
+                        sedangAktif ? "opacity-100" : "opacity-80"
                       }`}
                     />
                     <span className={`truncate ${sembunyiText}`}>

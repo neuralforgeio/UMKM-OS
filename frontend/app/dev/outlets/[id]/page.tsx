@@ -18,7 +18,6 @@ import { enterMaintenance } from "@/app/dev/maintenance-actions";
 import { userMenuUser } from "@/lib/session-user";
 
 import { AppShell } from "@/components/shell/app-shell";
-import { outletLogoUrl } from "@/lib/outlet-branding";
 
 export const instant = false;
 

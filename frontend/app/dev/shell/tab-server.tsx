@@ -67,8 +67,7 @@ export function TabServer({ goToken }: { goToken: string }) {
     return () => clearInterval(tik);
   }, [muat]);
 
-  const matikan = () => setDialogMatikan(true);
-
+  
   const matikanBetul = async () => {
     setDialogMatikan(false);
     setMenyalakanMatikan(true);

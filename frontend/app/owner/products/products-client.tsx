@@ -2,16 +2,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   Archive,
   ArchiveRestore,
-  ArrowLeft,
-  Boxes,
+  
+  
   Loader2,
   Package,
-  PackagePlus,
+  
   Pencil,
   Search,
   X,
@@ -203,7 +202,6 @@ function ProductRowItem({
 }
 
 export function ProductsClient({
-  outletName,
   products,
   categories,
   units,

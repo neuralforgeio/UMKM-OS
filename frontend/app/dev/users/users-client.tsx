@@ -17,8 +17,8 @@ import {
   LuArchive,
   LuArchiveRestore,
   LuArrowRight,
-  LuBell,
-  LuChevronRight,
+  
+  
   LuCircleCheck,
   LuCodeXml,
   LuCrown,
@@ -31,7 +31,7 @@ import {
   LuSearch,
   LuShield,
   LuShieldAlert,
-  LuStore,
+  
   LuTrash2,
   LuUserPlus,
   LuUsers,
@@ -39,7 +39,6 @@ import {
 } from "react-icons/lu";
 import { SelectInput } from "@/components/select-input";
 import { TablePagination } from "@/components/table-pagination";
-import type { UserMenuUser } from "@/components/user-menu";
 import { PasswordInput } from "@/components/password-input";
 import { isPasswordValid } from "@/lib/password-policy";
 import {
@@ -372,12 +371,10 @@ export function UsersClient({
   users,
   outlets,
   currentUserId,
-  me,
 }: {
   users: UserRow[];
   outlets: OutletOption[];
   currentUserId: string;
-  me: UserMenuUser;
 }) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("ALL");

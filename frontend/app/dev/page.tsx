@@ -17,7 +17,7 @@ import {
   ArrowRight,
   Building2,
   ScrollText,
-  ShieldCheck,
+  
   Store,
   TriangleAlert,
   UserCog,

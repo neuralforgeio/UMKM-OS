@@ -48,8 +48,8 @@ async function goRequest<T>(
         ...(typeof init?.body === "string"
           ? { "Content-Type": "application/json" }
           : {}),
-        ...(authHeader ?? {}),
-        ...(init?.headers ?? {}),
+        ...authHeader,
+        ...init?.headers,
       },
       cache: "no-store",
     });

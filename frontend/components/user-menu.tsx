@@ -28,7 +28,6 @@ import { createPortal } from "react-dom";
 import {
   ChevronDown,
   LogOut,
-  UserRoundCog,
   Palette,
   UserRound,
 } from "lucide-react";
@@ -40,6 +39,7 @@ import {
 } from "@/lib/avatar";
 import { logoutAction } from "@/lib/logout-action";
 import { CatatKeluar } from "@/lib/akun-tersimpan";
+import { TombolPemicuGantiAkun } from "@/components/popover-ganti-akun";
 
 export type UserMenuUser = {
   name: string | null;
@@ -73,7 +73,7 @@ export function UserAvatar({
       <img
         src={photoUrl}
         alt={`Foto ${user.name ?? "pengguna"}`}
-        className={`${className} shrink-0 rounded-full object-cover ring-2 ring-white/70 dark:ring-slate-900/70`}
+        className={`${className} shrink-0 rounded-full object-cover ring-2 ring-shell-bg/80`}
         // Foto dihapus tepat setelah navbar dirender? Jatuh ke inisial
         // tanpa merusak layout (bukan ikon gambar pecah).
         onError={() => setPhotoBroken(true)}
@@ -162,19 +162,19 @@ export function UserMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title="Profil & sesi"
-        className="flex max-w-[16rem] items-center gap-2.5 rounded-full border border-slate-200 bg-white/80 py-1 pl-1 pr-2.5 text-left backdrop-blur transition hover:border-blue-300 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-blue-700 sm:max-w-[20rem]"
+        className="flex max-w-[16rem] items-center gap-2.5 rounded-full border border-shell-line bg-shell-card/80 py-1 pl-1 pr-2.5 text-left backdrop-blur transition hover:border-shell-line-strong hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-shell-primary sm:max-w-[20rem]"
       >
         <UserAvatar user={user} />
         <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-          <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <span className="truncate text-sm font-semibold text-shell-ink">
             {name}
           </span>
-          <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="truncate text-[11px] text-shell-muted">
             {email}
           </span>
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+          className={`h-3.5 w-3.5 shrink-0 text-shell-muted transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -188,19 +188,19 @@ export function UserMenu({
             ref={menuRef}
             role="menu"
             style={{ position: "fixed", top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
-            className="z-[100] w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900"
+            className="z-[100] w-64 overflow-hidden rounded-xl border border-shell-line bg-shell-card shadow-2xl shadow-shell-shadow"
           >
             {/* Kepala menu: identitas + peran — konteks sebelum aksi. */}
-            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+            <div className="flex items-center gap-3 border-b border-shell-line px-4 py-3.5">
               <UserAvatar user={user} className="h-10 w-10 text-sm" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                <p className="truncate text-sm font-bold text-shell-ink">
                   {name}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs text-shell-muted">
                   {email || roleLabelOf(user.role)}
                 </p>
-                <p className="mt-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                <p className="mt-0.5 text-[11px] font-semibold text-shell-primary-strong">
                   {roleLabelOf(user.role)}
                 </p>
               </div>
@@ -211,39 +211,34 @@ export function UserMenu({
                 href="/account"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-shell-ink-soft transition hover:bg-shell-soft hover:text-shell-ink"
               >
-                <UserRound className="h-4 w-4 text-slate-400" />
+                <UserRound className="h-4 w-4 text-shell-muted" />
                 Profil Saya
               </Link>
               <Link
                 href="/settings"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-shell-ink-soft transition hover:bg-shell-soft hover:text-shell-ink"
               >
-                <Palette className="h-4 w-4 text-slate-400" />
+                <Palette className="h-4 w-4 text-shell-muted" />
                 Pengaturan Tampilan
               </Link>
             </nav>
 
-            <div className="border-t border-slate-100 p-1.5 dark:border-slate-800">
-              {/* v1.10.5: "Ganti Akun" = login akun lain tanpa pra-isi
-                  (akun yang logout memang tidak boleh tercatat lagi —
-                  lihat CatatKeluar di bawah). Daftar cepat perangkat
-                  tetap tersedia di menu akun SIDEBAR (flyout di
-                  samping). */}
-              <Link
-                href="/login"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
-              >
-                <UserRoundCog className="h-4 w-4" />
-                Ganti Akun
-              </Link>
+            <div className="border-t border-shell-line p-1.5">
+              {/* v1.11.0: "Ganti Akun" kini FLYOUT AKUN SUNGGUHAN (pola
+                  sama dengan menu akun sidebar) — daftar akun perangkat
+                  + form tambah akun, jalan untuk SEMUA role. Dulu link
+                  /login polos yang dibanting balik proxy untuk sesi
+                  aktif: klik = "diam di tempat" di halaman owner/kasir. */}
+              <TombolPemicuGantiAkun
+                emailAktif={email.toLowerCase()}
+                menuRef={menuRef}
+              />
               {/* Server action (lib/logout-action) — cookie sesi dibuang
-                  di server lalu dilempar ke /login. v1.10.5: Keluar juga
+                  di server lalu dilempar ke /login. Keluar juga
                   MENGHAPUS akun ini dari daftar ganti akun perangkat —
                   akun yang sudah dikeluarkan tidak pernah tampil lagi
                   sebagai pilihan (laporan pemilik run v1.1.9). */}
@@ -254,7 +249,7 @@ export function UserMenu({
                 <button
                   type="submit"
                   role="menuitem"
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-shell-bad transition hover:bg-shell-bad/10"
                 >
                   <LogOut className="h-4 w-4" />
                   Keluar

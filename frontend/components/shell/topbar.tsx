@@ -26,7 +26,7 @@ export function Topbar({
   onOpenMobileMenu: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-shell-line bg-shell/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-shell-line bg-shell/80 backdrop-blur-xl">
       <div className="mx-auto flex w-full max-w-[1680px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <button
           type="button"

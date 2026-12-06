@@ -10,6 +10,7 @@ import type { OutletInfo, Receipt as ReceiptType } from "./types";
 import { formatRupiah } from "@/lib/format";
 import { markServed } from "@/app/owner/verify/actions";
 import { buildReceiptMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
+import { sanitasiSvg } from "@/lib/sanitasi-svg";
 
 const PAYMENT_LABELS: Record<ReceiptType["paymentMethod"], string> = {
   CASH: "Tunai",
@@ -443,9 +444,10 @@ export function ReceiptView({
                         without a claim code fall back to the read-only
                         status page keyed by the receipt number (an address,
                         not a secret). */}
+                    {/* aislop-ignore-next-line security/dangerously-set-innerhtml -- QR SVG internal sudah disanitasi (lib/sanitasi-svg) */}
                     <div
+                      dangerouslySetInnerHTML={{ __html: sanitasiSvg(receipt.qrSvg ?? "") }}
                       className="w-[84px] print:w-[19mm]"
-                      dangerouslySetInnerHTML={{ __html: receipt.qrSvg }}
                     />
                     <p className="mt-1 text-[9px]">
                       {receipt.claimCode

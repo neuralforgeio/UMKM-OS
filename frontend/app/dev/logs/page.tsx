@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet, ScrollText } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { goFetch } from "@/lib/api";
 import { buildLogQuery, logQueryString } from "@/lib/audit-query";
@@ -109,10 +109,6 @@ export default async function DevLogsPage({
   // v2.2.1: mode tampilan, "table" (default) atau "terminal", hidup
   // di URL supaya bisa di-bookmark & dibagikan seperti filter lainnya.
   const view = one("view") === "terminal" ? "terminal" : "table";
-
-  const actionTitle = action
-    ? `${actionLabel(action)} (${action})`
-    : "Semua Aksi";
 
   // Filter + paginasi diteruskan ke backend-go dalam satu panggilan;
   // total untuk jumlah halaman, actions untuk dropdown filter.

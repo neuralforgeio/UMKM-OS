@@ -96,7 +96,7 @@ export function TabPerkakas({ goToken }: { goToken: string }) {
       const res = await fetch(`${API}/v1${path}`, {
         ...init,
         headers: {
-          ...(init.headers ?? {}),
+          ...init.headers,
           ...(init.body ? { "Content-Type": "application/json" } : {}),
         },
       });

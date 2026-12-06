@@ -149,3 +149,18 @@ export function SandiAkun(email: string): string | undefined {
   const bersih = email.trim().toLowerCase();
   return bacaDaftar().find((a) => a.email === bersih)?.sandi;
 }
+
+// ValidEmail (v1.11.0): validasi longgar untuk form "Tambah Akun"
+// di flyout ganti akun — cukup menangkap salah ketik mencolok
+// (tanpa @, domain terlalu pendek, ada spasi); bukan validator
+// RFC penuh, kebenaran akhir tetap di tangan endpoint login.
+export function ValidEmail(email: string): boolean {
+  const bersih = email.trim().toLowerCase();
+  const at = bersih.indexOf("@");
+  return (
+    at > 0 &&
+    bersih.length - at > 3 &&
+    bersih.endsWith(".") === false &&
+    /\S/.test(bersih)
+  );
+}

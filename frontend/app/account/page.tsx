@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { UserRound } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { goFetch } from "@/lib/api";
 import { roleLabelOf } from "@/lib/avatar";

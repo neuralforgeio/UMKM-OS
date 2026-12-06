@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { TerminalSquare } from "lucide-react";
 import { auth } from "@/lib/auth";
 
 import { AppShell } from "@/components/shell/app-shell";

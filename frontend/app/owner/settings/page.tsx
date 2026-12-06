@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileSpreadsheet, Settings, Sparkles } from "lucide-react";
+import { FileSpreadsheet, Sparkles } from "lucide-react";
 import { userMenuUser } from "@/lib/session-user";
 import { auth } from "@/lib/auth";
 import { getOutletContext, outletLogoUrl } from "@/lib/outlet-context";

@@ -95,6 +95,40 @@ describe("run-19: logout = hilang dari daftar ganti akun", () => {
   });
 });
 
+describe("run-19 (diperbarui v1.11.0): topbar + tambah akun + klik aman", () => {
+  it("menu topbar (semua role) memakai flyout, bukan link /login mati", () => {
+    const u = bacaFE("components/user-menu.tsx");
+    expect(u).toContain("TombolPemicuGantiAkun");
+    expect(u).not.toContain('href="/login"');
+    expect(u).not.toContain("UserRoundCog");
+  });
+
+  it("form Tambah Akun inline: email + sandi + ingat, untuk semua role", () => {
+    const p = bacaFE("components/popover-ganti-akun.tsx");
+    expect(p).toContain("FormTambahAkun");
+    expect(p).toContain('name="email"');
+    expect(p).toContain('name="password"');
+    expect(p).toContain("Ingat sandi di perangkat ini");
+    expect(p).toContain("SimpanSetelahLogin");
+    expect(p).toContain("ValidEmail");
+    // validasi email hidup di lib
+    const l = bacaFE("lib/akun-tersimpan.ts");
+    expect(l).toContain("export function ValidEmail");
+  });
+
+  it("klik di dalam flyout TIDAK menembus ke menu induk (tombol X aman)", () => {
+    const p = bacaFE("components/popover-ganti-akun.tsx");
+    expect(p).toContain('onClick={(e) => e.stopPropagation()}');
+    expect(p).toContain('onMouseDown={(e) => e.stopPropagation()}');
+  });
+
+  it("hover-intent: jeda tutup 250 ms saat pointer melintas celah", () => {
+    const p = bacaFE("components/popover-ganti-akun.tsx");
+    expect(p).toContain("JEDA_TUTUP_MS = 250");
+    expect(p).toContain("setTimeout(() => setBuka(false), JEDA_TUTUP_MS)");
+  });
+});
+
 describe("run-19: label akun tersinkron dari sesi", () => {
   it("sidebar menyegarkan nama+peran akun aktif ke daftar perangkat", () => {
     const s = bacaFE("components/shell/sidebar-user.tsx");

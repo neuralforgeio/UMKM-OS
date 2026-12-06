@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
+import { sanitasiSvg } from "@/lib/sanitasi-svg";
 import { auth } from "@/lib/auth";
 import { goFetch } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
@@ -99,11 +100,15 @@ export default async function VerifyDetailPage({
 
   const code = tx.claim_code;
   const verifyUrl = buildVerifyUrl(code);
-  const qrSvg = await QRCode.toString(verifyUrl, {
+  const qrSvgMentah = await QRCode.toString(verifyUrl, {
     type: "svg",
     errorCorrectionLevel: "M",
     width: 180,
   });
+  // Sanitasi defense-in-depth: sumbernya library qrcode internal,
+  // tapi jika suatu hari sumbernya berubah, <script>/on*/javascript:
+  // tetap dibuang sebelum menyentuh DOM.
+  const qrSvg = sanitasiSvg(qrSvgMentah);
 
   const createdAt = new Date(tx.created_at);
   const confirmedAt = tx.handover_confirmed_at
@@ -171,9 +176,10 @@ export default async function VerifyDetailPage({
           {code}
         </p>
         <div className="mt-3 flex justify-center">
+          {/* aislop-ignore-next-line security/dangerously-set-innerhtml -- QR SVG internal sudah disanitasi (lib/sanitasi-svg) */}
           <div
-            className="w-44 [&_svg]:h-full [&_svg]:w-full"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
+            className="w-44 [&_svg]:h-full [&_svg]:w-full"
           />
         </div>
         <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">

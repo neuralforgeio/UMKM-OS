@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -8,7 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Loader2,
-  ReceiptText,
+  
   RotateCcw,
   Search,
   TrendingUp,
@@ -368,8 +367,6 @@ function DetailPanel({
 }
 
 export function TransactionsClient({
-  outletName,
-  userName,
   rows,
   weekSummary,
   monthSummary,

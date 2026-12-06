@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.10.5), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.11.0), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,18 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.11.0",
+    tanggal: "2026-12-06",
+    judul: "Redesign total UMKM OS + ganti akun berfungsi di semua role + tambah akun dari flyout",
+    butir: [
+      "DESAIN BARU MENYELURUH: sistem desain ditulis ulang dari nol — palet \"warung modern\" aksen lime zaitun, sidebar panel gelap permanen, radius lebih lembut, dan seluruh warna hardcoded (slate/blue/rose) di komponen diganti token semantik; tema terang & gelap tetap tersedia.",
+      "GANTI AKUN JALAN DI SEMUA ROLE: halaman owner & kasir dulu menautkan tombol Ganti Akun ke /login yang dibanting balik oleh gerbang sesi (terasa \"diam di tempat\"). Kini menu topbar memakai flyout ganti akun yang sama dengan sidebar — berfungsi untuk owner, kasir, dan developer.",
+      "TAMBAH AKUN LANGSUNG DARI FLYOUT: form email + sandi + \"ingat sandi\" di dasar kotak Ganti Akun; akun yang ditambahkan langsung masuk (dan tercatat di daftar ganti akun) untuk role apa pun — tidak perlu keluar ke halaman login dulu.",
+      "TOMBOL X TIDAK LAGI MENUTUP MENU: klik di dalam flyout dihentikan di root flyout (dulu menembus ke listener menu induk sehingga menekan X malah menutup seluruh menu); perpindahan kursor pemicu<->flyout diberi jeda 250 ms agar tidak tertutup tanpa sengaja.",
+      "KUALITAS KODE (aislop): dipindai aislop (scanner kualitas kode open-source); import/variabel/parameter tak terpakai, dead code, dan pola spread sia-sia dibersihkan — skor naik dari 69 menjadi lebih tinggi.",
+    ],
+  },
   {
     versi: "1.10.5",
     tanggal: "2026-12-06",

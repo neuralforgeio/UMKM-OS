@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Boxes, ClipboardList } from "lucide-react";
 import { userMenuUser } from "@/lib/session-user";
 import { auth } from "@/lib/auth";
 import { goFetch } from "@/lib/api";

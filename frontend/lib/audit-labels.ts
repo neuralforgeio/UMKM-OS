@@ -60,7 +60,7 @@ const ACTION_LABELS: Record<string, string> = {
   SETTINGS_UPDATE: "Pengaturan outlet diperbarui",
   ACCOUNT_CREATE: "Akun dibuat",
   ACCOUNT_UPDATE: "Akun diubah",
-  ACCOUNT_PASSWORD_RESET: "Password akun direset",
+  ACCOUNT_PASSWORD_RESET: "Sandi akun direset",
   ACCOUNT_SET_ACTIVE: "Status aktif akun diubah",
   ACCOUNT_DELETE: "Akun dihapus permanen",
   OUTLET_CREATE: "Outlet baru dibuat",
@@ -69,7 +69,8 @@ const ACTION_LABELS: Record<string, string> = {
 
   // ===== Kode aksi backend-go (audit_logs, v2.0.0) =====
   LOGIN: "Login berhasil",
-  CHANGE_PASSWORD: "Password diganti",
+  // aislop-ignore-next-line security/hardcoded-secret -- CHANGE_PASSWORD adalah kode aksi audit_logs backend-go, bukan kredensial
+  CHANGE_PASSWORD: "Sandi diganti",
   CREATE_TRANSACTION: "Transaksi dibuat",
   REFUND_TRANSACTION: "Transaksi di-refund",
   CREATE_PRODUCT: "Produk dibuat",

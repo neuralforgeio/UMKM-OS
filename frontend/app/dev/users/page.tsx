@@ -67,7 +67,6 @@ export default async function DevUsersPage() {
         users={mapGoUsers(usersRes.data)}
         outlets={mapGoOutlets(outletsRes.data)}
         currentUserId={session.user.id}
-        me={userMenuUser(session)}
       />
     </AppShell>
   );
