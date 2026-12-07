@@ -72,6 +72,6 @@ describe("run-18 (v1.10.5): versi naik serentak", () => {
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf-8"),
     ) as { version: string };
-    expect(pkg.version).toBe("1.12.1");
+    expect(pkg.version).toBe("1.12.2");
   });
 });

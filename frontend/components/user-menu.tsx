@@ -125,7 +125,14 @@ export function UserMenu({
       const target = e.target as Node;
       if (
         rootRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
+        menuRef.current?.contains(target) ||
+        // v1.2.2: flyout "Ganti Akun" dirender PORTAL ke body (bukan
+        // anak DOM menu) — tanpa pengecualian ini, mousedown pertama
+        // di dalam flyout dianggap "klik di luar menu" dan menu induk
+        // menutup semuanya sebelum click selesai (flyout terlihat
+        // tapi "gabisa click sama sekali").
+        target instanceof Element &&
+        target.closest('[data-flyout-ganti-akun="1"]') !== null
       ) {
         return;
       }
@@ -138,7 +145,17 @@ export function UserMenu({
     // makanya listener dipasang fase capture) dan resize cukup
     // MENUTUP menu: memindahkannya mengikuti scroll justru terasa
     // "melompat" dan bisa menutupi konten yang sedang dibaca.
-    const onViewportChange = () => setOpen(false);
+    // v1.2.2: scroll INTERNAL flyout (daftar akun panjang) tidak
+    // ikut menutup — event dari dalam flyout diabaikan.
+    const onViewportChange = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-flyout-ganti-akun="1"]') !== null
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onViewportChange, true);

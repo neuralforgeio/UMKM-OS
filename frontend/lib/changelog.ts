@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.12.1), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.12.2), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,18 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.12.2",
+    tanggal: "2026-12-07",
+    judul: "Perbaikan total: klik di dalam Ganti Akun akhirnya berfungsi di semua role",
+    butir: [
+      "KLIK DI DALAM FLYOUT TIDAK LAGI MATI: dulu menekan mouse pertama kali di dalam kotak Ganti Akun dianggap 'klik di luar menu' oleh menu induknya — kotak tertutup sebelum klik selesai (terasa 'gabisa click sama sekali', tanpa pesan error). Kini klik di dalam kotak Ganti Akun dikenali dan dibiarkan hidup, di menu atas maupun menu sidebar.",
+      "AKUN TERSIMPAN BENAR-BENAR BERPINDAH SAAT DIKLIK: tombol akun dulu menonaktifkan dirinya sendiri di tengah klik (indikator 'sedang ganti') sehingga browser membatalkan perpindahannya. Kini indikator dipasang setelah proses masuk benar-benar berjalan — klik akun langsung pindah seperti seharusnya.",
+      "DI AKUN DEVELOPER TIDAK LAGI 'DIAM DI TEMPAT': klik tombol Ganti Akun dulu justru MENUTUP kotak yang sudah terbuka oleh hover (efeknya buka-tutup sekejap). Kini klik selalu memastikan kotak terbuka dan posisinya disegarkan.",
+      "KOTAK TIDAK MELUBER MELEWATI BAWAH LAYAR: dipicu dari menu akun di dasar sidebar, kotak (tinggi 352px) dulu menembus tepi bawah viewport sehingga tombol 'Masuk dengan akun ini' terpotong dan tak tersentuh. Kini tinggi penuh kotak dijamin muat di layar.",
+      "FORM TAMBAH AKUN: validasi gagal (email/sandi kosong) tetap menampilkan pesan; validasi lolos langsung mengirim tanpa hambatan.",
+    ],
+  },
   {
     versi: "1.12.1",
     tanggal: "2026-12-06",

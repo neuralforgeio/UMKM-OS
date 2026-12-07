@@ -76,7 +76,14 @@ export function SidebarUser({
       const target = e.target as Node;
       if (
         rootRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
+        menuRef.current?.contains(target) ||
+        // v1.2.2: flyout "Ganti Akun" dirender PORTAL ke body (bukan
+        // anak DOM menu) — tanpa pengecualian ini, mousedown pertama
+        // di dalam flyout dianggap "klik di luar menu" dan menu
+        // menutup semuanya sebelum click selesai (laporan pemilik:
+        // "gabisa click sama sekali").
+        target instanceof Element &&
+        target.closest('[data-flyout-ganti-akun="1"]') !== null
       ) {
         return;
       }
@@ -85,7 +92,17 @@ export function SidebarUser({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    const onViewportChange = () => setOpen(false);
+    // v1.2.2: scroll INTERNAL flyout tidak ikut menutup menu (daftar
+    // akun bisa digulir); scroll halaman/panel lain tetap menutup.
+    const onViewportChange = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-flyout-ganti-akun="1"]') !== null
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onViewportChange, true);

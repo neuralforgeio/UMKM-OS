@@ -90,16 +90,22 @@ export function TombolPemicuGantiAkun({
       // rect.right + 8). Dipicu dari menu akun TOPBAR yang menempel
       // tepi kanan viewport, posisi itu jatuh DI LUAR layar — flyout
       // terbuka tapi tak terlihat. Kini bila tidak muat di kanan,
-      // flyout ditampilkan di KIRI pemicu, dan top dijaga dalam
-      // viewport.
+      // flyout ditampilkan di KIRI pemicu.
       const LEBAR = 288; // w-72
       let left = rect.right + 8;
       if (left + LEBAR > window.innerWidth - 8) {
         left = Math.max(8, rect.left - LEBAR - 8);
       }
+      // v1.2.2 (laporan pemilik run v1.2.1: "di developer tidak
+      // terjadi apa apa"): dipicu dari menu akun DASAR SIDEBAR, top =
+      // rect.top - 56 menjatuhkan flyout 22rem (352px) menembus tepi
+      // bawah viewport — tombol "Masuk dengan akun ini" terpotong dan
+      // tak tersentuh. Kini tinggi penuh flyout dijamin muat: top
+      // di-clamp ke window.innerHeight - TINGGI - 8.
+      const TINGGI = 352; // max-h-[22rem]
       const top = Math.max(
         8,
-        Math.min(rect.top - 56, window.innerHeight - 96),
+        Math.min(rect.top - 56, window.innerHeight - TINGGI - 8),
       );
       setPos({ top, left });
     }
@@ -150,7 +156,14 @@ export function TombolPemicuGantiAkun({
         role="menuitem"
         aria-haspopup="dialog"
         aria-expanded={buka}
-        onClick={() => (buka ? setBuka(false) : bukaSekarang())}
+        // v1.2.2 (laporan pemilik run v1.2.1: "di developer, klik
+        // ganti akun tidak terjadi apa apa"): klik dulu TOGGLE — bila
+        // flyout sudah terbuka oleh hover, klik justru MENUTUP,
+        // terlihat "tidak terjadi apa apa" (buka-tutup sekejap). Kini
+        // klik SELALU memastikan terbuka + posisi disegarkan (rect
+        // bisa berubah sejak hover); menutup cukup lewat mouse keluar
+        // area / Escape / klik di luar, bukan lewat tombol ini.
+        onClick={() => bukaSekarang()}
         onMouseEnter={() => {
           if (!buka) bukaSekarang();
         }}
@@ -187,6 +200,8 @@ function FormTambahAkun({ onTambah }: { onTambah: (email: string) => void }) {
   const [galat, setGalat] = useState("");
 
   const kirim = (fd: FormData) => {
+    // Hanya untuk jalur GAGAL validasi (onSubmit sudah memblokir
+    // pengiriman); menampilkan pesan galat di bawah form.
     const em = String(fd.get("email") ?? "").trim().toLowerCase();
     const pw = String(fd.get("password") ?? "");
     if (!ValidEmail(em)) {
@@ -198,10 +213,6 @@ function FormTambahAkun({ onTambah }: { onTambah: (email: string) => void }) {
       return;
     }
     setGalat("");
-    if (ingat) {
-      SimpanSetelahLogin(em, pw);
-    }
-    onTambah(em);
   };
 
   return (
@@ -209,7 +220,24 @@ function FormTambahAkun({ onTambah }: { onTambah: (email: string) => void }) {
       action={gantiAkunAction}
       onSubmit={(e) => {
         e.stopPropagation();
-        kirim(new FormData(e.currentTarget));
+        // v1.2.2: validasi manual dulu (format email/sandi). Gagal =
+        // preventDefault + pesan galat. Lolos = JANGAN preventDefault —
+        // form ber-action server action harus tetap terkirim; dulu
+        // alur validasi-lolos juga terblokir sehingga klik tombol
+        // "Masuk dengan akun ini" terasa mati ("gabisa click sama
+        // sekali"). Akun dicatat ke daftar perangkat sebelum terkirim.
+        const fd = new FormData(e.currentTarget);
+        const em = String(fd.get("email") ?? "").trim().toLowerCase();
+        const pw = String(fd.get("password") ?? "");
+        if (!ValidEmail(em) || pw.length === 0) {
+          e.preventDefault();
+          kirim(fd);
+          return;
+        }
+        if (ingat) {
+          SimpanSetelahLogin(em, pw);
+        }
+        onTambah(em);
       }}
       onClick={(e) => e.stopPropagation()}
       className="border-t border-shell-line px-3 pt-2.5 pb-3"
@@ -269,6 +297,9 @@ function FlyoutDaftarAkun({
   style: React.CSSProperties;
 }) {
   const [daftar, setDaftar] = useState<AkunTersimpan[]>([]);
+  // v1.2.2: indikator "sedang ganti" dipasang saat PROSES submit sudah
+  // berjalan (onSubmit), bukan saat tombol ditekan — tombol yang
+  // menonaktifkan dirinya di tengah klik membatalkan submitnya sendiri.
   const [sedangGanti, setSedangGanti] = useState<string | null>(null);
 
   useEffect(() => {
@@ -281,6 +312,10 @@ function FlyoutDaftarAkun({
       style={style}
       role="dialog"
       aria-label="Ganti akun"
+      // v1.2.2: penanda untuk menu induk (user-menu/sidebar-user) agar
+      // mousedown/scroll DI DALAM flyout tidak dianggap "klik di luar"
+      // — flyout ini dirender portal ke body, bukan anak DOM menu.
+      data-flyout-ganti-akun="1"
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       className="z-[110] flex max-h-[22rem] w-72 flex-col overflow-hidden rounded-xl border border-shell-line bg-shell-card shadow-2xl shadow-shell-shadow"
@@ -317,18 +352,32 @@ function FlyoutDaftarAkun({
             return (
               <div key={kunci} className="group/akun relative">
                 {bisaInstan ? (
-                  <form action={gantiAkunAction} onClick={(e) => e.stopPropagation()}>
+                  <form
+                    action={gantiAkunAction}
+                    onClick={(e) => e.stopPropagation()}
+                    onSubmit={() => setSedangGanti(kunci)}
+                  >
                     <input type="hidden" name="email" value={akun.email} />
                     <input
                       type="hidden"
                       name="password"
                       value={akun.sandi ?? ""}
                     />
+                    {/* v1.2.2 (laporan pemilik run v1.2.1: "malah
+                        gabisa click sama sekali"): onClick dulu
+                        memanggil setSedangGanti yang MENONAKTIFKAN
+                        tombol ini sendiri di tengah aktivasi klik —
+                        browser membatalkan submit form ketika tombol
+                        peng-submit berubah disabled sebelum click
+                        selesai (klik "ditelan", console bersih).
+                        Kini indikator sibuk dipasang saat PROSES
+                        submit sudah berjalan (onSubmit form), bukan
+                        saat tombol ditekan — tombol tidak pernah
+                        menonaktifkan dirinya di tengah klik. */}
                     <button
                       type="submit"
                       disabled={sibuk}
                       title={"Masuk sebagai " + akun.email}
-                      onClick={() => setSedangGanti(kunci)}
                       className="flex w-full items-center gap-2.5 rounded-lg py-2 pr-8 pl-2.5 text-left transition hover:bg-shell-soft disabled:opacity-60"
                     >
                       {barisInfo}
@@ -338,10 +387,6 @@ function FlyoutDaftarAkun({
                   <Link
                     href={"/login?ganti=1&email=" + encodeURIComponent(akun.email)}
                     title={"Masuk sebagai " + akun.email}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSedangGanti(kunci);
-                    }}
                     className="flex w-full items-center gap-2.5 rounded-lg py-2 pr-8 pl-2.5 text-left transition hover:bg-shell-soft"
                   >
                     {barisInfo}
