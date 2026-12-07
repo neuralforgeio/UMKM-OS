@@ -72,7 +72,7 @@ export function SidebarNavSection({
       {bagian.map((bagianSatu) => (
         <div key={bagianSatu.title} className="mb-5">
           <p
-            className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-shell-sidebar-muted ${sembunyiText}`}
+            className={`mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.14em] text-shell-muted ${sembunyiText}`}
           >
             {bagianSatu.title}
           </p>
@@ -89,7 +89,7 @@ export function SidebarNavSection({
                     className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition ${
                       sedangAktif
                         ? "bg-shell-primary text-white shadow-sm"
-                        : "text-shell-sidebar-ink-soft hover:bg-white/5 hover:text-shell-sidebar-ink"
+                        : "text-shell-muted hover:bg-shell-soft hover:text-shell-ink"
                     } ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
                   >
                     <Ikon

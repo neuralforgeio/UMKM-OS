@@ -159,8 +159,7 @@ export default async function OwnerStockPage() {
                 {stat.label}
               </dt>
               <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${
-                  warn ? "text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-slate-100"
+                className={`mt-1 text-2xl font-bold tabular-nums ${ warn ?"text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-slate-100"
                 }`}
               >
                 {stat.value}

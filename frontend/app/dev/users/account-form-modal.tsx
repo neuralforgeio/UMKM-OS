@@ -193,10 +193,8 @@ export function AccountFormModal({
 
         <div className="flex shrink-0 items-center space-x-3 px-6 pt-6 pb-5 sm:px-8">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-lg ${
-              user
-                ? "bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-blue-600/25"
-                : "bg-gradient-to-tr from-blue-500 via-blue-600 to-indigo-600 shadow-blue-500/25"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-lg ${ user ?"bg-blue-600 shadow-blue-600/25"
+                : "bg-blue-500 shadow-blue-500/25"
             }`}
           >
             {user ? (
@@ -384,7 +382,7 @@ export function AccountFormModal({
             type="button"
             onClick={() => startAsync(handleSubmit)}
             disabled={pending}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-600/30 transition-all hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-600/30 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending && <Spinner className="h-3.5 w-3.5" />}
             {user ? "Simpan Akun" : "Buat Akun"}

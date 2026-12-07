@@ -237,7 +237,7 @@ function ResetPasswordModal({
             type="button"
             onClick={() => startAsync(handleSubmit)}
             disabled={pending || !isPasswordValid(password)}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-amber-600/25 transition-all hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-amber-600/25 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending && <Spinner className="h-3.5 w-3.5" />}
             Reset Password
@@ -466,7 +466,7 @@ export function UsersClient({
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] sm:w-auto"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] sm:w-auto"
               >
                 <LuUserPlus className="h-4 w-4" />
                 <span>Tambah Akun Baru</span>
@@ -490,8 +490,7 @@ export function UsersClient({
                 </span>
               </div>
               <div
-                className={`mt-2 flex items-center gap-1 text-[11px] font-medium ${
-                  activePct === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                className={`mt-2 flex items-center gap-1 text-[11px] font-medium ${ activePct === 100 ?"text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
                 }`}
               >
                 <LuCircleCheck className="h-3.5 w-3.5" />
@@ -647,7 +646,7 @@ export function UsersClient({
                         <td className="px-6 py-4">
                           <div className="flex items-center space-x-3.5">
                             <div
-                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr text-xs font-bold text-white shadow-md ${avatarGradient(user.role)} ${AVATAR_SHADOW[user.role]}`}
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white shadow-md ${avatarGradient(user.role)} ${AVATAR_SHADOW[user.role]}`}
                             >
                               {initials(user.name)}
                             </div>
@@ -744,9 +743,7 @@ export function UsersClient({
                                   ? `Nonaktifkan ${user.name}`
                                   : `Aktifkan ${user.name}`
                               }
-                              className={`${ACTION_BTN} ${
-                                user.isActive
-                                  ? "hover:text-amber-600 dark:hover:text-amber-400"
+                              className={`${ACTION_BTN} ${ user.isActive ?"hover:text-amber-600 dark:hover:text-amber-400"
                                   : "hover:text-emerald-600 dark:hover:text-emerald-400"
                               }`}
                             >

@@ -34,7 +34,9 @@ describe("run-18 (v1.10.5): aksi ganti akun — satu signIn, pasti navigasi", ()
   it("semua jalur kegagalan berakhir redirect() resmi (tidak ada return kosong)", () => {
     const a = bacaFE("lib/ganti-akun-action.ts");
     expect(a).toContain('redirect("/login")');
-    expect(a).toContain('redirect("/login?email=" + encodeURIComponent(surel))');
+    // v1.2.1: penanda ganti=1 agar proxy tidak memantul balik sesi
+    // aktif ke "/" (laporan pemilik: klik ganti akun hanya berkedip).
+    expect(a).toContain('"/login?ganti=1&email=" + encodeURIComponent(surel)');
     expect(a).toContain("NEXT_REDIRECT");
   });
 });
@@ -70,6 +72,6 @@ describe("run-18 (v1.10.5): versi naik serentak", () => {
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf-8"),
     ) as { version: string };
-    expect(pkg.version).toBe("1.11.0");
+    expect(pkg.version).toBe("1.12.1");
   });
 });

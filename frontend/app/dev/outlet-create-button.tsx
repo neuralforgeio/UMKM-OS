@@ -55,7 +55,7 @@ export function OutletCreateButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-3.5 py-2 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-purple-500 active:scale-[0.98]"
+        className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition active:scale-[0.98]"
       >
         <Plus className="h-4 w-4" />
         Outlet Baru
@@ -71,7 +71,7 @@ export function OutletCreateButton() {
           <div className="glass-card relative flex w-full max-w-sm flex-col overflow-hidden rounded-t-3xl border-slate-200/80 shadow-2xl sm:rounded-2xl dark:border-slate-800/80">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-slate-800/80">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/20">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-md shadow-violet-500/20">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -136,7 +136,7 @@ export function OutletCreateButton() {
                 type="button"
                 onClick={() => startAsync(handleSubmit)}
                 disabled={pending}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-purple-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Buat Outlet

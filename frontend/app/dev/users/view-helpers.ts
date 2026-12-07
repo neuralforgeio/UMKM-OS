@@ -148,16 +148,17 @@ export function roleBadgeDark(role: UserRow["role"]): {
   }
 }
 
-// Gradien avatar per peran — persis kartu "Hirarki Akses": ungu developer,
-// biru-cyan owner, hijau kasir.
+// Warna FLAT avatar per peran — persis kartu "Hirarki Akses": ungu
+// developer, biru owner, hijau kasir. Tanpa gradasi (permintaan
+// pemilik v1.2.1); nama fungsi tetap avatarGradient demi pemanggil lama.
 export function avatarGradient(role: UserRow["role"]): string {
   switch (role) {
     case "DEVELOPER":
-      return "from-purple-600 to-indigo-600";
+      return "bg-purple-600";
     case "OWNER":
-      return "from-blue-600 to-cyan-500";
+      return "bg-blue-600";
     default:
-      return "from-emerald-500 to-teal-500";
+      return "bg-emerald-500";
   }
 }
 

@@ -1,28 +1,17 @@
 @import "tailwindcss";
 
-/* =====================================================================
-   UMKM OS — DESIGN SYSTEM v2 (v1.11.0 redesign menyeluruh).
-
-   Ditulis ulang dari nol: bahasa visual "warung modern" — panel gelap
-   bernuansa, aksen lime hangat khas warung, radius lebih lembut,
-   kontras tinggi untuk layar kasir yang terbaca dari jauh. Semua
-   halaman (shell, login, dashboard, kasir) memakai token SEMANTIK di
-   bawah — tidak ada warna hardcoded lagi di komponen.
-
-   Dua tema didefinisikan sekaligus: terang (default) & gelap.
-   ===================================================================== */
-
-/* Dark mode berbasis CLASS (dikendalikan next-themes di <html>). */
+/* Dark mode berbasis CLASS (dikendalikan next-themes di <html>) —
+   pilihan pengguna dari halaman /settings menimpa preferensi OS. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f6f2;
-  --foreground: #1a1d16;
+  --background: #ffffff;
+  --foreground: #171717;
 }
 
 .dark {
-  --background: #101208;
-  --foreground: #ecefe3;
+  --background: #020617;
+  --foreground: #e2e8f0;
 }
 
 @theme inline {
@@ -45,152 +34,13 @@ body {
     sans-serif;
 }
 
-/* ---- TOKEN SEMANTIK v2: dua tema, satu nama ---- */
-:root {
-  /* permukaan */
-  --shell-bg: #f6f6f2; /* kanvas halaman */
-  --shell-sidebar: #171a10; /* sidebar selalu gelap (ciri khas v2) */
-  --shell-sidebar-ink: #f1f3e6; /* teks di atas sidebar gelap */
-  --shell-sidebar-ink-soft: #b9bfa4;
-  --shell-sidebar-muted: #8f9779;
-  --shell-sidebar-line: #2a2f1e;
-  --shell-sidebar-soft: #22271612;
-  --shell-card: #ffffff;
-  --shell-raised: #ffffff;
-  --shell-soft: #eeefe6; /* latar baris hover / chip */
-  --shell-line: #e3e5d8;
-  --shell-line-strong: #cfd2c0;
-  /* teks */
-  --shell-ink: #1a1d16;
-  --shell-ink-soft: #49503c;
-  --shell-muted: #7d8570;
-  /* aksen warung */
-  --shell-primary: #5b7a1f; /* lime zaitun */
-  --shell-primary-strong: #466317;
-  --shell-primary-soft: #e6ecd2;
-  /* status */
-  --shell-ok: #2d7d46;
-  --shell-warn: #a86d13;
-  --shell-bad: #bc4438;
-  --shell-cyan: #2c7f8a;
-  --shell-gold: #b98a1d;
-  --shell-shadow: 0 16px 44px rgba(26, 29, 22, 0.1);
-  color-scheme: light;
-}
+/* =====================================================================
+   Design language UMKM OS v1.3.0 — glassmorphism + ambient aurora.
+   Dipakai halaman login, pengaturan tampilan, dan konsol kelola akun;
+   dua tema (terang/gelap) dalam satu definisi.
+   ===================================================================== */
 
-.dark {
-  --shell-bg: #101208;
-  --shell-sidebar: #151910;
-  --shell-sidebar-ink: #f1f3e6;
-  --shell-sidebar-ink-soft: #b9bfa4;
-  --shell-sidebar-muted: #8f9779;
-  --shell-sidebar-line: #272c1c;
-  --shell-sidebar-soft: #222716;
-  --shell-card: #181c11;
-  --shell-raised: #1e2315;
-  --shell-soft: #20261a;
-  --shell-line: #2b3122;
-  --shell-line-strong: #3c4430;
-  --shell-ink: #eef1e4;
-  --shell-ink-soft: #c2c8b1;
-  --shell-muted: #929b81;
-  --shell-primary: #a3cf4c;
-  --shell-primary-strong: #bfe072;
-  --shell-primary-soft: #2a331a;
-  --shell-ok: #6fc47f;
-  --shell-warn: #e0b45c;
-  --shell-bad: #ef8879;
-  --shell-cyan: #6cc3ce;
-  --shell-gold: #e3c26a;
-  --shell-shadow: 0 16px 44px rgba(0, 0, 0, 0.4);
-  color-scheme: dark;
-}
-
-@theme inline {
-  --color-shell: var(--shell-bg);
-  --color-shell-sidebar: var(--shell-sidebar);
-  --color-shell-sidebar-ink: var(--shell-sidebar-ink);
-  --color-shell-sidebar-ink-soft: var(--shell-sidebar-ink-soft);
-  --color-shell-sidebar-muted: var(--shell-sidebar-muted);
-  --color-shell-sidebar-line: var(--shell-sidebar-line);
-  --color-shell-card: var(--shell-card);
-  --color-shell-raised: var(--shell-raised);
-  --color-shell-soft: var(--shell-soft);
-  --color-shell-line: var(--shell-line);
-  --color-shell-line-strong: var(--shell-line-strong);
-  --color-shell-ink: var(--shell-ink);
-  --color-shell-ink-soft: var(--shell-ink-soft);
-  --color-shell-muted: var(--shell-muted);
-  --color-shell-primary: var(--shell-primary);
-  --color-shell-primary-strong: var(--shell-primary-strong);
-  --color-shell-primary-soft: var(--shell-primary-soft);
-  --color-shell-ok: var(--shell-ok);
-  --color-shell-warn: var(--shell-warn);
-  --color-shell-bad: var(--shell-bad);
-  --color-shell-cyan: var(--shell-cyan);
-  --color-shell-gold: var(--shell-gold);
-  /* radius v2: lebih lembut dan konsisten */
-  --radius-card: 14px;
-  --radius-control: 10px;
-}
-
-/* ---- Komponen utilitas v2 ---- */
-
-/* Kartu standar: panel putih/hitam berbatas halus + bayangan lembut. */
-.kartu {
-  background: var(--shell-card);
-  border: 1px solid var(--shell-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shell-shadow);
-}
-
-/* Input standar untuk semua formulir. */
-.isian {
-  background: var(--shell-card);
-  border: 1px solid var(--shell-line-strong);
-  color: var(--shell-ink);
-  border-radius: var(--radius-control);
-}
-.isian:focus {
-  border-color: var(--shell-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shell-primary) 22%, transparent);
-  outline: none;
-}
-.isian::placeholder {
-  color: var(--shell-muted);
-}
-.dark .isian {
-  color-scheme: dark;
-}
-
-/* Tombol utama aksen lime. */
-.tombol-utama {
-  background: var(--shell-primary);
-  color: #fff;
-  border-radius: var(--radius-control);
-  font-weight: 600;
-  transition: background 0.15s ease;
-}
-.tombol-utama:hover {
-  background: var(--shell-primary-strong);
-}
-.dark .tombol-utama {
-  color: #171a10;
-}
-
-/* Chip peran kecil. */
-.chip-peran {
-  background: var(--shell-primary-soft);
-  color: var(--shell-primary-strong);
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
-  text-transform: uppercase;
-}
-
-/* ---- Animasi (GPU-accelerated, hormati reduce motion) ---- */
+/* ---- Animasi ambient (GPU-accelerated, ringan) ---- */
 @keyframes auroraGlow1 {
   0%,
   100% {
@@ -222,6 +72,196 @@ body {
   will-change: transform, opacity;
 }
 
+/* Gelombang SVG yang mengalir dari panel kiri ke kanan (halaman login). */
+@keyframes waveFlow {
+  0% {
+    transform: translateX(0) scaleY(1);
+  }
+  50% {
+    transform: translateX(-40px) scaleY(1.08);
+  }
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+}
+.animate-wave-flow {
+  animation: waveFlow 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Kartu mengambang lembut (login). */
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.5deg);
+  }
+}
+.animate-float {
+  animation: floatSlow 7s ease-in-out infinite;
+  will-change: transform;
+}
+.animate-float-delayed {
+  animation: floatSlow 8s ease-in-out 2s infinite;
+  will-change: transform;
+}
+
+/* ---- Glassmorphism ---- */
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.1);
+}
+.dark .glass-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.glass-input {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+.dark .glass-input {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+}
+.glass-input::placeholder {
+  color: #94a3b8;
+}
+.dark .glass-input::placeholder {
+  color: #64748b;
+}
+.glass-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 20px -3px rgba(59, 130, 246, 0.35);
+  outline: none;
+}
+.glass-input option {
+  color: #0f172a;
+  background: #ffffff;
+}
+/* Popup daftar opsi di tema gelap: tanpa ini Chrome Windows menggambar
+   daftar putih menyala di atas halaman gelap. color-scheme: dark juga
+   membuat kontrol native (popup select) ikut gelap. */
+.dark .glass-input {
+  color-scheme: dark;
+}
+.dark .glass-input option {
+  color: #f1f5f9;
+  background: #0f172a;
+}
+
+/* ---- Pola titik grid latar ---- */
+.bg-grid-pattern {
+  background-image: radial-gradient(
+    rgba(15, 23, 42, 0.07) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 28px 28px;
+}
+.dark .bg-grid-pattern {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.08) 1.5px,
+    transparent 1.5px
+  );
+}
+
+/* ---- Scrollbar ramping (tema gelap) ---- */
+.dark ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* =====================================================================
+   Design language UMKM OS v1.0.0, shell operasional (sidebar + topbar).
+
+   Diturunkan dari referensi desain HTML pemilik: panel datar berbatas
+   halus, aksen ungu kebiruan, dua tema yang sama kuat. Token semantik
+   dipakai lewat kelas Tailwind (bg-shell-card, border-shell-line,
+   text-shell-muted, dst.) sehingga seluruh halaman konsisten dan mudah
+   dirawat di satu tempat. Kelas kaca/aurora lama tetap dipertahankan
+   untuk halaman masuk dan komponen formulir yang belum berpindah.
+   ===================================================================== */
+
+:root {
+  --shell-bg: #f3f5fb;
+  --shell-sidebar: #ffffff;
+  --shell-card: #ffffff;
+  --shell-raised: #ffffff;
+  --shell-soft: #f7f8fc;
+  --shell-line: #e5e8ef;
+  --shell-line-strong: #d8ddea;
+  --shell-ink: #1b2234;
+  --shell-ink-soft: #4d5669;
+  --shell-muted: #7b8497;
+  --shell-primary: #6554df;
+  --shell-primary-strong: #5545cf;
+  --shell-ok: #288b69;
+  --shell-warn: #a87527;
+  --shell-bad: #c25262;
+  --shell-cyan: #2f8ba3;
+  --shell-shadow: 0 18px 50px rgba(27, 38, 65, 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --shell-bg: #0b1020;
+  --shell-sidebar: #0d1425;
+  --shell-card: #121b2e;
+  --shell-raised: #172238;
+  --shell-soft: #1b2942;
+  --shell-line: #22304b;
+  --shell-line-strong: #354058;
+  --shell-ink: #f3f6ff;
+  --shell-ink-soft: #c6cfdf;
+  --shell-muted: #8e9bb4;
+  --shell-primary: #796bff;
+  --shell-primary-strong: #9a90ff;
+  --shell-ok: #49c69a;
+  --shell-warn: #eebd65;
+  --shell-bad: #f17d88;
+  --shell-cyan: #5bc7dd;
+  --shell-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-shell: var(--shell-bg);
+  --color-shell-sidebar: var(--shell-sidebar);
+  --color-shell-card: var(--shell-card);
+  --color-shell-raised: var(--shell-raised);
+  --color-shell-soft: var(--shell-soft);
+  --color-shell-line: var(--shell-line);
+  --color-shell-line-strong: var(--shell-line-strong);
+  --color-shell-ink: var(--shell-ink);
+  --color-shell-ink-soft: var(--shell-ink-soft);
+  --color-shell-muted: var(--shell-muted);
+  --color-shell-primary: var(--shell-primary);
+  --color-shell-primary-strong: var(--shell-primary-strong);
+  --color-shell-ok: var(--shell-ok);
+  --color-shell-warn: var(--shell-warn);
+  --color-shell-bad: var(--shell-bad);
+  --color-shell-cyan: var(--shell-cyan);
+}
+
+/* ---- Animasi shell v1.0.0 (GPU-accelerated, hormati reduce motion) ---- */
 @keyframes toastNaik {
   0% {
     opacity: 0;
@@ -268,109 +308,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-toast-in,
   .animate-rise-in,
-  .animate-chart-line,
-  .aurora-1,
-  .aurora-2 {
+  .animate-chart-line {
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
   }
 }
 
-/* ---- Scrollbar ramping dua tema ---- */
-.scroll-shell::-webkit-scrollbar,
-.dark ::-webkit-scrollbar {
+/* ---- Scrollbar shell ramping (dua tema) ---- */
+.scroll-shell::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-.scroll-shell::-webkit-scrollbar-thumb,
-.dark ::-webkit-scrollbar-thumb {
+.scroll-shell::-webkit-scrollbar-thumb {
   background: var(--shell-line-strong);
   border-radius: 9999px;
 }
-.scroll-shell::-webkit-scrollbar-track,
-.dark ::-webkit-scrollbar-track {
+.scroll-shell::-webkit-scrollbar-track {
   background: transparent;
-}
-
-/* ---- Pola titik grid latar (login & halaman kosong) ---- */
-.bg-grid-pattern {
-  background-image: radial-gradient(
-    rgba(26, 29, 22, 0.08) 1.5px,
-    transparent 1.5px
-  );
-  background-size: 28px 28px;
-}
-.dark .bg-grid-pattern {
-  background-image: radial-gradient(
-    rgba(238, 241, 228, 0.09) 1.5px,
-    transparent 1.5px
-  );
-}
-
-/* ---- KELAS KACA (login, modal, panel verifikasi) ----
-   Diturunkan dari token v2: panel kaca semi-transparan berbatas
-   halus; dipakai 34+ berkas sehingga didefinisikan di sini sebagai
-   bagian resmi sistem, bukan warisan yang menunggu dihapus. */
-.glass-card {
-  background: color-mix(in srgb, var(--shell-card) 86%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--shell-line);
-  box-shadow: var(--shell-shadow);
-}
-
-.glass-input {
-  background: var(--shell-card);
-  border: 1px solid var(--shell-line-strong);
-  color: var(--shell-ink);
-  border-radius: var(--radius-control);
-}
-.glass-input::placeholder {
-  color: var(--shell-muted);
-}
-.glass-input:focus {
-  border-color: var(--shell-primary);
-  box-shadow: 0 0 20px -3px color-mix(in srgb, var(--shell-primary) 35%, transparent);
-  outline: none;
-}
-.glass-input option {
-  color: var(--shell-ink);
-  background: var(--shell-card);
-}
-.dark .glass-input {
-  color-scheme: dark;
-}
-
-/* Animasi gerak lembut untuk panel kaca (login). */
-@keyframes floatSlow {
-  0%,
-  100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-10px) rotate(0.5deg);
-  }
-}
-.animate-float {
-  animation: floatSlow 7s ease-in-out infinite;
-  will-change: transform;
-}
-.animate-float-delayed {
-  animation: floatSlow 8s ease-in-out 2s infinite;
-}
-
-@keyframes waveFlow {
-  0% {
-    transform: translateX(0) scaleY(1);
-  }
-  50% {
-    transform: translateX(-40px) scaleY(1.08);
-  }
-  100% {
-    transform: translateX(0) scaleY(1);
-  }
-}
-.animate-wave-flow {
-  animation: waveFlow 10s ease-in-out infinite;
-  will-change: transform;
 }

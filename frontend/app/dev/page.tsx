@@ -139,7 +139,7 @@ export default async function DevConsolePage() {
             className="glass-card group flex items-center justify-between gap-3 rounded-2xl p-5 transition-all hover:border-violet-500/40"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/20">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-md shadow-violet-500/20">
                 <UserCog className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -159,7 +159,7 @@ export default async function DevConsolePage() {
             className="glass-card group flex items-center justify-between gap-3 rounded-2xl p-5 transition-all hover:border-violet-500/40"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
                 <ScrollText className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -191,8 +191,7 @@ export default async function DevConsolePage() {
                 </span>
               </p>
               <p
-                className={`mt-1.5 truncate text-lg font-black tabular-nums sm:text-xl ${
-                  card.label === "Stok Menipis" && lowStockCount > 0
+                className={`mt-1.5 truncate text-lg font-black tabular-nums sm:text-xl ${ card.label ==="Stok Menipis" && lowStockCount > 0
                     ? "text-amber-600 dark:text-amber-400"
                     : "text-slate-900 dark:text-white"
                 }`}

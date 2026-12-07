@@ -191,7 +191,7 @@ export default async function OwnerPage() {
 
       {/* Panel utama + ringkasan tujuh hari */}
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.75fr)]">
-        <section className="relative overflow-hidden rounded-2xl border border-shell-primary/20 bg-gradient-to-br from-shell-primary/12 via-shell-card to-shell-cyan/8 p-6 sm:p-7">
+        <section className="relative overflow-hidden rounded-2xl border border-shell-primary/20 bg-shell-primary/12 p-6 sm:p-7">
           <span
             aria-hidden="true"
             className="absolute -right-16 -top-20 h-60 w-60 rounded-full border border-shell-primary/10 bg-shell-primary/5"
@@ -241,7 +241,7 @@ export default async function OwnerPage() {
             </p>
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-shell-soft">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-shell-primary to-shell-cyan"
+                className="h-full rounded-full bg-shell-primary"
                 style={{ width: `${porsiHariIni}%` }}
               />
             </div>
@@ -333,8 +333,7 @@ export default async function OwnerPage() {
             </p>
             {deltaPct !== null && (
               <span
-                className={`flex items-center gap-1 text-[10px] font-bold ${
-                  deltaPct >= 0 ? "text-shell-ok" : "text-shell-bad"
+                className={`flex items-center gap-1 text-[10px] font-bold ${ deltaPct >= 0 ?"text-shell-ok" : "text-shell-bad"
                 }`}
               >
                 {deltaPct >= 0 ? (
@@ -530,7 +529,7 @@ export default async function OwnerPage() {
                     </p>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-shell-soft">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-shell-warn to-shell-bad"
+                        className="h-full rounded-full bg-shell-warn"
                         style={{ width: `${porsi}%` }}
                       />
                     </div>

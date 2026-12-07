@@ -34,7 +34,7 @@ function BrandMarkTile() {
   return (
     <div
       aria-hidden="true"
-      className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-gradient-to-br from-shell-primary to-shell-primary-strong text-white shadow-md"
+      className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-shell-primary text-white shadow-md"
     >
       <svg
         viewBox="0 0 24 24"
@@ -80,7 +80,7 @@ export function AppSidebar({
   return (
     <aside
       aria-label="Navigasi utama"
-      className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-shell-sidebar-line bg-shell-sidebar transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-shell-line bg-shell-sidebar transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
         collapsed ? "lg:w-[76px]" : "lg:w-[252px]"
       } ${mobileOpen ? "w-[260px] translate-x-0" : "w-[260px] -translate-x-full"}`}
     >
@@ -104,10 +104,10 @@ export function AppSidebar({
         >
           <BrandMarkTile />
           <span className={`min-w-0 ${sembunyiText}`}>
-            <span className="block text-[15px] font-extrabold leading-none tracking-tight text-shell-sidebar-ink">
+            <span className="block text-[15px] font-extrabold leading-none tracking-tight text-shell-ink">
               UMKM OS
             </span>
-            <span className="mt-1 block text-[11px] leading-none text-shell-sidebar-muted">
+            <span className="mt-1 block text-[11px] leading-none text-shell-muted">
               Ruang kerja operasional
             </span>
           </span>
@@ -125,7 +125,7 @@ export function AppSidebar({
               ? "Bentangkan panel navigasi (Ctrl+B)"
               : "Ringkatkan panel navigasi (Ctrl+B)"
           }
-          className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-shell-sidebar-muted transition hover:bg-white/5 hover:text-shell-sidebar-ink lg:grid"
+          className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-shell-muted transition hover:bg-shell-soft hover:text-shell-ink lg:grid"
         >
           {collapsed ? (
             <PanelLeftOpen className="h-4 w-4" />
@@ -137,7 +137,7 @@ export function AppSidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Tutup menu navigasi"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-shell-sidebar-muted transition hover:bg-white/5 hover:text-shell-sidebar-ink lg:hidden"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-shell-muted transition hover:bg-shell-soft hover:text-shell-ink lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>

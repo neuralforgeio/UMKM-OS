@@ -304,7 +304,7 @@ export default async function DevLogsPage({
           <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-2">
             <button
               type="submit"
-              className="rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98]"
+              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition active:scale-[0.98]"
             >
               Terapkan Filter
             </button>
@@ -376,8 +376,7 @@ export default async function DevLogsPage({
                     return (
                       <tr
                         key={row.id}
-                        className={`border-b border-slate-200/60 align-top last:border-0 dark:border-slate-800/50 ${
-                          lvl === "GAGAL"
+                        className={`border-b border-slate-200/60 align-top last:border-0 dark:border-slate-800/50 ${ lvl ==="GAGAL"
                             ? "bg-red-50/40 dark:bg-red-950/20"
                             : ""
                         }`}
@@ -391,7 +390,7 @@ export default async function DevLogsPage({
                           </span>
                           {row.user_role && (
                             <span
-                              className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${ROLE_BADGE[row.user_role] ?? "bg-slate-400/10 text-slate-600 dark:text-slate-300"}`}
+                              className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${ROLE_BADGE[row.user_role] ??"bg-slate-400/10 text-slate-600 dark:text-slate-300"}`}
                             >
                               {row.user_role}
                             </span>

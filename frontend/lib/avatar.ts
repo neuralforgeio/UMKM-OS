@@ -27,17 +27,20 @@ export function initialsOf(name: string | null | undefined): string {
   );
 }
 
-/** Gradasi warna avatar per peran — Owner biru, Kasir hijau, Developer
- * ungu (selaras kartu peran halaman peluncur). Tanpa peran = biru netral.
- * Kelas statis Tailwind supaya terdeteksi JIT saat build. */
+/** Warna flat avatar per peran — Owner biru, Kasir hijau, Developer
+ * ungu (selaras kartu peran halaman peluncur). Tanpa peran = biru
+ * netral. Flat TANPA gradasi sesuai permintaan pemilik (v1.2.1);
+ * kelas statis Tailwind supaya terdeteksi JIT saat build.
+ * Nama fungsi tetap avatarGradientFor demi kompatibilitas pemanggil
+ * lama, meski kini mengembalikan warna flat. */
 export function avatarGradientFor(role: string | null | undefined): string {
   switch (role) {
     case "KASIR":
-      return "from-emerald-500 to-teal-600";
+      return "bg-emerald-600";
     case "DEVELOPER":
-      return "from-violet-500 to-purple-700";
+      return "bg-violet-600";
     default:
-      return "from-blue-600 to-indigo-600";
+      return "bg-blue-600";
   }
 }
 

@@ -56,8 +56,8 @@ describe("entri v1.3.0 memuat era Go murni yang benar benar terpasang", () => {
   });
 
   it("versi terbaru kini 1.10.5; sejarah 1.10.x dan 1.3.x tetap utuh di bawahnya", () => {
-    expect(versiTerbaru()).toBe("1.11.0");
-    expect(CHANGELOG[0].versi).toBe("1.11.0");
+    expect(versiTerbaru()).toBe("1.12.1");
+    expect(CHANGELOG[0].versi).toBe("1.12.1");
     expect(cariEntri("1.10.5")).not.toBeNull();
     expect(cariEntri("1.10.4")).not.toBeNull();
     expect(cariEntri("1.10.3")).not.toBeNull();

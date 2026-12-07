@@ -42,7 +42,7 @@ export function StoreSwitcher({
 
   return (
     <div
-      className={`mx-3 mb-3 flex items-center gap-3 rounded-xl border border-shell-sidebar-line bg-shell-soft px-3 py-2.5 ${
+      className={`mx-3 mb-3 flex items-center gap-3 rounded-xl border border-shell-line bg-shell-soft px-3 py-2.5 ${
         collapsed ? "lg:justify-center lg:px-0" : ""
       }`}
       title={collapsed ? name : undefined}
@@ -52,7 +52,7 @@ export function StoreSwitcher({
         <img
           src={logoUrl}
           alt={`Logo ${name}`}
-          className="h-9 w-9 shrink-0 rounded-[10px] border border-shell-sidebar-line object-cover"
+          className="h-9 w-9 shrink-0 rounded-[10px] border border-shell-line object-cover"
           onError={() => {
             setRusak(true);
             log.peringatan("sidebar", "logo warung gagal dimuat, memakai inisial", {
@@ -63,16 +63,16 @@ export function StoreSwitcher({
       ) : (
         <div
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-[#f0b77e] to-[#875c9c] text-xs font-bold text-[#191627]"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-shell-primary text-xs font-bold text-white"
         >
           {initialsOf(name)}
         </div>
       )}
       <div className={`min-w-0 flex-1 ${sembunyiText}`}>
-        <p className="truncate text-xs font-bold leading-tight text-shell-sidebar-ink">
+        <p className="truncate text-xs font-bold leading-tight text-shell-ink">
           {name}
         </p>
-        <p className="mt-0.5 truncate text-[10px] leading-tight text-shell-sidebar-muted">
+        <p className="mt-0.5 truncate text-[10px] leading-tight text-shell-muted">
           {address && address.trim() !== "" ? address : "Outlet aktif"}
         </p>
       </div>

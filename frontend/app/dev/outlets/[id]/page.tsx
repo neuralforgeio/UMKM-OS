@@ -173,7 +173,7 @@ export default async function DevOutletDetailPage({
           </Link>
 
         <header className="mt-4 mb-4 flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
             <Building2 className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -214,7 +214,7 @@ export default async function DevOutletDetailPage({
             <form action={enterMaintenance.bind(null, String(outlet.id), "owner")}>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98]"
+                className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition active:scale-[0.98]"
               >
                 <LayoutDashboard className="h-4 w-4" />
                 Buka Konsol Owner
@@ -223,7 +223,7 @@ export default async function DevOutletDetailPage({
             <form action={enterMaintenance.bind(null, String(outlet.id), "cashier")}>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98]"
+                className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]"
               >
                 <Calculator className="h-4 w-4" />
                 Buka Kasir (POS)
@@ -244,8 +244,7 @@ export default async function DevOutletDetailPage({
                 </span>
               </p>
               <p
-                className={`mt-1.5 truncate text-lg font-black tabular-nums sm:text-xl ${
-                  card.label === "Stok Menipis" && lowStockCount > 0
+                className={`mt-1.5 truncate text-lg font-black tabular-nums sm:text-xl ${ card.label ==="Stok Menipis" && lowStockCount > 0
                     ? "text-amber-600 dark:text-amber-400"
                     : "text-slate-900 dark:text-white"
                 }`}

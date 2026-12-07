@@ -12,7 +12,17 @@ export default auth((req) => {
   // /api/v1/public/receipt/*). Semua rute lain tetap wajib login.
   const isPublicVerify = req.nextUrl.pathname.startsWith("/verify/");
 
-  if (isLoginPage && isLoggedIn) {
+  // v1.2.1 (laporan pemilik "klik ganti akun hanya berkedip"): aksi
+  // Ganti Akun melempar pengguna yang MASIH LOGIN ke /login?email=...
+  // saat sandi tersimpannya basi atau ia memilih akun tanpa sandi.
+  // Dulu baris di bawah memantulkan balik sesi aktif ke "/" — klik
+  // ganti akun = kedip sekejap lalu balik ke halaman semula, tanpa
+  // pesan apa pun. Penanda ?ganti=1 dari gantiAkunAction/Link flyout
+  // membolehkan halaman login dibuka walau sesi masih hidup, supaya
+  // pengguna bisa mengetik sandi akun tujuan.
+  const isGantiAkun = req.nextUrl.searchParams.get("ganti") === "1";
+
+  if (isLoginPage && isLoggedIn && !isGantiAkun) {
     return NextResponse.redirect(new URL("/", req.nextUrl));
   }
 

@@ -83,7 +83,7 @@ export function UserAvatar({
   return (
     <div
       aria-hidden="true"
-      className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-tr ${avatarGradientFor(
+      className={`${className} flex shrink-0 items-center justify-center rounded-full ${avatarGradientFor(
         user.role,
       )} font-bold text-white shadow-sm`}
     >

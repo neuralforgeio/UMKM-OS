@@ -75,9 +75,14 @@ export async function gantiAkunAction(formData: FormData): Promise<void> {
     // Sandi tersimpan sudah tidak berlaku / akun nonaktif: hantar ke
     // layar login dengan email ter-pra-isi (dua klik) — hanya terjadi
     // saat sandi berubah. redirect() melempar NEXT_REDIRECT resmi.
+    // v1.2.1: ?ganti=1 memberi tahu proxy bahwa ini bagian alur ganti
+    // akun — tanpa itu proxy memantulkan balik sesi aktif ke "/" dan
+    // klik terasa "tidak terjadi apa apa" (laporan pemilik).
     if (!(error instanceof AuthError)) {
       console.error("gantiAkunAction failed:", error);
     }
-    redirect("/login?email=" + encodeURIComponent(surel));
+    redirect(
+      "/login?ganti=1&email=" + encodeURIComponent(surel),
+    );
   }
 }

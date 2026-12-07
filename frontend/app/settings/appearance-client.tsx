@@ -52,30 +52,26 @@ function ThemePreview({ mode }: { mode: ThemeOption }) {
   const light = mode === "light";
   return (
     <div
-      className={`relative h-24 w-full overflow-hidden rounded-xl border ${
-        dark ? "border-slate-800" : "border-slate-300"
+      className={`relative h-24 w-full overflow-hidden rounded-xl border ${ dark ?"border-slate-800" : "border-slate-300"
       }`}
     >
       {/* mode "system" = dua belahan terang/gelap */}
-      <div className={`absolute inset-0 ${dark ? "bg-slate-950" : "bg-slate-50"}`} />
+      <div className={`absolute inset-0 ${dark ?"bg-slate-950" : "bg-slate-50"}`} />
       {mode === "system" && (
         <div className="absolute inset-y-0 right-1/2 w-1/2 bg-slate-950" />
       )}
       {/* sidebar mini */}
       <div
-        className={`absolute top-2 bottom-2 left-2 w-6 rounded-md ${
-          dark ? "bg-slate-900" : "bg-white shadow-sm"
+        className={`absolute top-2 bottom-2 left-2 w-6 rounded-md ${ dark ?"bg-slate-900" : "bg-white shadow-sm"
         }`}
       />
       {/* bar judul mini */}
       <div
-        className={`absolute top-2 left-9 h-2 w-10 rounded-full ${
-          dark ? "bg-slate-800" : "bg-slate-200"
+        className={`absolute top-2 left-9 h-2 w-10 rounded-full ${ dark ?"bg-slate-800" : "bg-slate-200"
         }`}
       />
       <div
-        className={`absolute top-2 left-[5.25rem] h-2 w-6 rounded-full ${
-          dark ? "bg-slate-800" : "bg-blue-200"
+        className={`absolute top-2 left-[5.25rem] h-2 w-6 rounded-full ${ dark ?"bg-slate-800" : "bg-blue-200"
         }`}
       />
       {/* kartu konten mini */}
@@ -83,9 +79,7 @@ function ThemePreview({ mode }: { mode: ThemeOption }) {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className={`h-8 rounded-md ${
-              dark
-                ? "bg-slate-900"
+            className={`h-8 rounded-md ${ dark ?"bg-slate-900"
                 : light
                   ? "bg-white shadow-sm"
                   : i < 2
@@ -163,8 +157,7 @@ export function AppearanceSettings({
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.98 }}
                 aria-pressed={active}
-                className={`glass-card relative rounded-2xl p-4 text-left transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                  active ? "ring-2 ring-blue-500" : "hover:shadow-lg"
+                className={`glass-card relative rounded-2xl p-4 text-left transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${ active ?"ring-2 ring-blue-500" : "hover:shadow-lg"
                 }`}
               >
                 {active && (
@@ -178,9 +171,7 @@ export function AppearanceSettings({
                 )}
                 <div className="mb-3 flex items-center gap-2">
                   <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
-                      active
-                        ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl border ${ active ?"border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
                         : "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                     }`}
                   >

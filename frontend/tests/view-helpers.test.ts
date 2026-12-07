@@ -203,17 +203,20 @@ describe("roleBadgeDark (konsol Kelola Akun, sadar tema v1.6.0)", () => {
 });
 
 describe("avatarGradient", () => {
-  it("gradien tiap peran mengikuti warna hirarki akses", () => {
+  // v1.2.1: warna avatar FLAT tanpa gradasi (permintaan pemilik,
+  // pembatalan redesign v2). Nama fungsi tetap avatarGradient.
+  it("warna flat tiap peran mengikuti warna hirarki akses", () => {
     expect(avatarGradient("DEVELOPER")).toContain("purple");
-    expect(avatarGradient("OWNER")).toContain("cyan");
+    expect(avatarGradient("OWNER")).toContain("blue");
     expect(avatarGradient("KASIR")).toContain("emerald");
   });
 
-  it("tiap peran menghasilkan kelas from- dan to- yang lengkap", () => {
+  it("tiap peran menghasilkan kelas bg- FLAT (tanpa from-/to-)", () => {
     for (const role of ["OWNER", "KASIR", "DEVELOPER"] as const) {
       const g = avatarGradient(role);
-      expect(g).toMatch(/^from-/);
-      expect(g).toContain(" to-");
+      expect(g).toMatch(/^bg-/);
+      expect(g).not.toContain("from-");
+      expect(g).not.toContain(" to-");
     }
   });
 });

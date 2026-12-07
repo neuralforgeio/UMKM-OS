@@ -432,7 +432,7 @@ export function ProductFormModal({
       <div className="glass-card relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-2xl dark:shadow-black/50">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-md shadow-blue-500/20">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
               <Boxes className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -517,7 +517,7 @@ export function ProductFormModal({
                             className={TILE_BTN}
                           >
                             <Star
-                              className={`h-3.5 w-3.5 ${image.isThumb ? "text-amber-500" : ""}`}
+                              className={`h-3.5 w-3.5 ${image.isThumb ?"text-amber-500" : ""}`}
                             />
                           </button>
                           <button
@@ -581,8 +581,7 @@ export function ProductFormModal({
                       className="relative aspect-square overflow-hidden rounded-lg border border-blue-200 bg-slate-100 dark:bg-slate-900"
                     >
                       <span
-                        className={`absolute left-1 top-1 z-10 rounded px-1.5 py-0.5 text-[9px] font-bold text-white ${
-                          isStarred ? "bg-amber-500" : "bg-blue-600"
+                        className={`absolute left-1 top-1 z-10 rounded px-1.5 py-0.5 text-[9px] font-bold text-white ${ isStarred ?"bg-amber-500" : "bg-blue-600"
                         }`}
                       >
                         {isStarred ? "Thumbnail" : "Baru"}
@@ -605,7 +604,7 @@ export function ProductFormModal({
                             className={TILE_BTN}
                           >
                             <Star
-                              className={`h-3.5 w-3.5 ${isStarred ? "text-amber-500" : ""}`}
+                              className={`h-3.5 w-3.5 ${isStarred ?"text-amber-500" : ""}`}
                             />
                           </button>
                           <button

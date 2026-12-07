@@ -1,4 +1,4 @@
-// Riwayat perubahan UMKM OS (terbaru 1.11.0), murni data tanpa React
+// Riwayat perubahan UMKM OS (terbaru 1.12.1), murni data tanpa React
 // supaya bisa diuji vitest dan dipakai tombol Changelog di topbar.
 //
 // Satu sumber kebenaran untuk daftar versi yang tampil ke pengguna.
@@ -14,6 +14,16 @@ export type EntriChangelog = {
 };
 
 export const CHANGELOG: EntriChangelog[] = [
+  {
+    versi: "1.12.1",
+    tanggal: "2026-12-06",
+    judul: "Warna kembali ke biru-ungu flat + klik Ganti Akun benar-benar berfungsi",
+    butir: [
+      "WARNA BIRU-UNGU KEMBALI, TANPA GRADIEN: seluruh redesign hijau lime dibatalkan — palet kembali ke biru-ungu netral yang lama, dan SEMUA gradasi warna (tombol, avatar, latar aurora, gelombang halaman login) diganti warna flat; sidebar kembali terang bersih.",
+      "KLIK GANTI AKUN TIDAK LAGI 'HANYA BERKEDIP': dua penyebab ditemukan dan diperbaiki. Pertama, kotak daftar akun dirender di luar layar bila dipicu dari menu kanan atas (dihitung di kanan tombol padahal sudah di tepi layar) — kini otomatis pindah ke sisi kiri bila tidak muat. Kedua, untuk akun yang perlu ketik sandi, halaman login dilempar balik oleh gerbang sesi karena Anda masih login — kini dibawa penanda khusus sehingga halaman login benar-benar terbuka dengan email sudah terisi.",
+      "AKUN DENGAN SANDI TERSIMPAN tetap satu klik langsung pindah (perilaku 1.10.5 tidak berubah).",
+    ],
+  },
   {
     versi: "1.11.0",
     tanggal: "2026-12-06",

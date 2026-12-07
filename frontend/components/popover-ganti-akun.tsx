@@ -46,7 +46,7 @@ function AvatarAkun({ akun }: { akun: AkunTersimpan }) {
   return (
     <div
       aria-hidden="true"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br ${avatarGradientFor(
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${avatarGradientFor(
         peran,
       )} text-[10px] font-bold text-white`}
     >
@@ -85,10 +85,23 @@ export function TombolPemicuGantiAkun({
     }
     const rect = pemicuRef.current?.getBoundingClientRect();
     if (rect) {
-      setPos({
-        top: Math.max(8, rect.top - 56),
-        left: rect.right + 8,
-      });
+      // v1.2.1 (laporan pemilik "klik ganti akun tidak terjadi apa
+      // apa"): flyout dulu SELALU ditaruh di kanan pemicu (left =
+      // rect.right + 8). Dipicu dari menu akun TOPBAR yang menempel
+      // tepi kanan viewport, posisi itu jatuh DI LUAR layar — flyout
+      // terbuka tapi tak terlihat. Kini bila tidak muat di kanan,
+      // flyout ditampilkan di KIRI pemicu, dan top dijaga dalam
+      // viewport.
+      const LEBAR = 288; // w-72
+      let left = rect.right + 8;
+      if (left + LEBAR > window.innerWidth - 8) {
+        left = Math.max(8, rect.left - LEBAR - 8);
+      }
+      const top = Math.max(
+        8,
+        Math.min(rect.top - 56, window.innerHeight - 96),
+      );
+      setPos({ top, left });
     }
     setBuka(true);
   };
@@ -323,7 +336,7 @@ function FlyoutDaftarAkun({
                   </form>
                 ) : (
                   <Link
-                    href={"/login?email=" + encodeURIComponent(akun.email)}
+                    href={"/login?ganti=1&email=" + encodeURIComponent(akun.email)}
                     title={"Masuk sebagai " + akun.email}
                     onClick={(e) => {
                       e.stopPropagation();

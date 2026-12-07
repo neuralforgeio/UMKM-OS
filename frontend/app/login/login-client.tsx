@@ -120,11 +120,11 @@ export default function LoginClient({
  };
 
  return (
-  <div className="relative flex min-h-dvh items-center overflow-x-hidden bg-shell-soft font-sans text-shell-ink antialiased selection:bg-shell-primary selection:text-white ">
+  <div className="relative flex min-h-dvh items-center overflow-x-hidden bg-shell-soft font-sans text-shell-ink antialiased selection:bg-shell-primary selection:text-white">
    <AuroraBackground />
 
    <div className="relative z-10 mx-auto my-auto flex min-h-dvh w-full max-w-7xl items-center p-4 sm:p-6 lg:p-8">
-    <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-shell-line bg-shell-card/70 shadow-2xl backdrop-blur-2xl lg:grid-cols-12 ">
+    <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-shell-line bg-shell-card/70 shadow-2xl backdrop-blur-2xl lg:grid-cols-12">
      {/* ================= KIRI: branding + kartu fitur ================= */}
      <div className="relative hidden min-h-[680px] flex-col justify-between overflow-hidden p-14 lg:col-span-7 lg:flex">
       {/* Gelombang SVG yang mengalir ke panel kanan */}
@@ -137,41 +137,12 @@ export default function LoginClient({
        >
         <path
          d="M 300 0 C 450 150, 200 350, 480 500 C 600 600, 350 750, 520 800 L 800 800 L 800 0 Z"
-         fill="url(#waveGradient1)"
+         fill="#3b82f6" fillOpacity="0.30"
         />
         <path
          d="M 220 0 C 380 180, 150 380, 420 540 C 550 640, 280 720, 450 800 L 800 800 L 800 0 Z"
-         fill="url(#waveGradient2)"
+         fill="#6366f1" fillOpacity="0.18"
         />
-        <defs>
-         <linearGradient
-          id="waveGradient1"
-          x1="200"
-          y1="0"
-          x2="800"
-          y2="800"
-          gradientUnits="userSpaceOnUse"
-         >
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-          <stop offset="50%" stopColor="#6366f1" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#0f172a" stopOpacity="0.8" />
-         </linearGradient>
-         <linearGradient
-          id="waveGradient2"
-          x1="100"
-          y1="0"
-          x2="800"
-          y2="800"
-          gradientUnits="userSpaceOnUse"
-         >
-          <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.2" />
-          <stop
-           offset="100%"
-           stopColor="#3b82f6"
-           stopOpacity="0.05"
-          />
-         </linearGradient>
-        </defs>
        </svg>
       </div>
 
@@ -184,8 +155,8 @@ export default function LoginClient({
        className="relative z-10 flex items-center justify-between"
       >
        <div className="flex items-center gap-3.5">
-        <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-shell-primary via-shell-primary-strong to-shell-cyan p-[1px] shadow-lg shadow-shell-primary/20">
-         <div className="flex h-full w-full items-center justify-center rounded-[15px] bg-shell-card ">
+        <div className="h-11 w-11 rounded-2xl bg-shell-primary p-[1px] shadow-lg shadow-shell-primary/20">
+         <div className="flex h-full w-full items-center justify-center rounded-[15px] bg-shell-card">
           <LuStore className="h-5 w-5 text-shell-primary" />
          </div>
         </div>
@@ -193,18 +164,18 @@ export default function LoginClient({
          <span className="block text-xl font-extrabold leading-none tracking-tight text-shell-ink">
           UMKM OS
          </span>
-         <span className="text-[11px] font-medium text-shell-muted ">
+         <span className="text-[11px] font-medium text-shell-muted">
           Platform Kasir &amp; Operasional Warung
          </span>
         </div>
        </div>
 
-       <div className="hidden items-center gap-2 rounded-full border border-shell-line bg-shell-card/90 px-3.5 py-1.5 text-xs text-shell-ink-soft sm:flex /90 ">
+       <div className="hidden items-center gap-2 rounded-full border border-shell-line bg-shell-card/90 px-3.5 py-1.5 text-xs text-shell-ink-soft sm:flex /90">
         <span className="relative flex h-2 w-2">
          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-shell-ok opacity-75" />
          <span className="relative inline-flex h-2 w-2 rounded-full bg-shell-ok" />
         </span>
-        <span className="font-semibold text-shell-ink ">
+        <span className="font-semibold text-shell-ink">
          {backendVersion
           ? `Live · backend v${backendVersion}`
           : "Live Sync"}
@@ -227,20 +198,20 @@ export default function LoginClient({
 
        <h1 className="text-3xl text-4xl font-extrabold leading-[1.15] tracking-tight text-shell-ink sm:text-5xl">
         Kelola warungmu <br />
-        <span className="bg-gradient-to-r from-shell-primary via-shell-primary-strong to-shell-cyan bg-clip-text text-transparent">
+        <span className="bg-shell-primary">
          lebih pintar &amp; presisi.
         </span>
        </h1>
 
-       <p className="mt-4 max-w-lg text-sm leading-relaxed text-shell-ink-soft sm:text-base ">
+       <p className="mt-4 max-w-lg text-sm leading-relaxed text-shell-ink-soft sm:text-base">
         Satu platform terintegrasi untuk transaksi cepat, pencatatan
         stok otomatis, dan analisis omset warung harian tanpa ribet.
        </p>
 
        <div className="mt-8 grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="glass-card animate-float group relative overflow-hidden rounded-2xl p-4 transition-all hover:border-shell-primary/40">
-         <div className="mb-2 flex items-center justify-between text-xs text-shell-muted ">
-          <span className="flex items-center gap-1.5 font-medium text-shell-ink-soft ">
+         <div className="mb-2 flex items-center justify-between text-xs text-shell-muted">
+          <span className="flex items-center gap-1.5 font-medium text-shell-ink-soft">
            <LuTrendingUp className="h-4 w-4 text-shell-ok" />
            Kasir Kilat
           </span>
@@ -251,15 +222,15 @@ export default function LoginClient({
          <div className="text-sm font-bold text-shell-ink">
           Struk + kode klaim otomatis
          </div>
-         <div className="mt-3 flex items-center justify-between border-t border-shell-line pt-2.5 text-[11px] text-shell-muted ">
+         <div className="mt-3 flex items-center justify-between border-t border-shell-line pt-2.5 text-[11px] text-shell-muted">
           <span>Stok terpotong saat terjual</span>
           <LuCircleCheck className="h-3.5 w-3.5 text-shell-ok" />
          </div>
         </div>
 
         <div className="glass-card animate-float-delayed group relative overflow-hidden rounded-2xl p-4 transition-all hover:border-lime-500/40">
-         <div className="mb-2 flex items-center justify-between text-xs text-shell-muted ">
-          <span className="flex items-center gap-1.5 font-medium text-shell-ink-soft ">
+         <div className="mb-2 flex items-center justify-between text-xs text-shell-muted">
+          <span className="flex items-center gap-1.5 font-medium text-shell-ink-soft">
            <LuLayers className="h-4 w-4 text-shell-cyan" />
            Status Stok
           </span>
@@ -275,13 +246,13 @@ export default function LoginClient({
            <div className="text-sm font-bold text-shell-ink">
             Laporan harian &amp; peramalan
            </div>
-           <div className="text-[11px] text-shell-muted ">
+           <div className="text-[11px] text-shell-muted">
             Saran restock otomatis
            </div>
           </div>
          </div>
          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-shell-soft">
-          <div className="h-full w-[94%] rounded-full bg-gradient-to-r from-shell-primary to-shell-cyan" />
+          <div className="h-full w-[94%] rounded-full bg-shell-primary" />
          </div>
         </div>
        </div>
@@ -310,8 +281,8 @@ export default function LoginClient({
        <div className="mb-8 flex items-center justify-between gap-3">
         {/* Brand ringkas (mobile) */}
         <div className="flex items-center gap-3 lg:hidden">
-         <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-shell-primary via-shell-primary-strong to-shell-cyan p-[1px]">
-          <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-shell-card ">
+         <div className="h-10 w-10 rounded-xl bg-shell-primary p-[1px]">
+          <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-shell-card">
            <LuStore className="h-4 w-4 text-shell-primary" />
           </div>
          </div>
@@ -319,7 +290,7 @@ export default function LoginClient({
           <span className="block text-base font-extrabold leading-none text-shell-ink">
            UMKM OS
           </span>
-          <span className="text-[10px] font-medium text-shell-muted ">
+          <span className="text-[10px] font-medium text-shell-muted">
            Kasir &amp; Intelijensi Bisnis
           </span>
          </div>
@@ -344,7 +315,7 @@ export default function LoginClient({
         <h2 className="text-2xl font-extrabold tracking-tight text-shell-ink sm:text-3xl">
          Masuk ke Akun
         </h2>
-        <p className="mt-2 text-xs leading-relaxed text-shell-muted sm:text-sm ">
+        <p className="mt-2 text-xs leading-relaxed text-shell-muted sm:text-sm">
          Silakan isi kredensial akun warung yang sudah terdaftar.
         </p>
        </motion.div>
@@ -371,7 +342,7 @@ export default function LoginClient({
         <div>
          <label
           htmlFor="email"
-          className="mb-1.5 block text-xs font-bold tracking-wider text-shell-ink-soft uppercase "
+          className="mb-1.5 block text-xs font-bold tracking-wider text-shell-ink-soft uppercase"
          >
           Email Warung
          </label>
@@ -397,7 +368,7 @@ export default function LoginClient({
          <div className="mb-1.5 flex items-center justify-between">
           <label
            htmlFor="password"
-           className="block text-xs font-bold tracking-wider text-shell-ink-soft uppercase "
+           className="block text-xs font-bold tracking-wider text-shell-ink-soft uppercase"
           >
            Kata Sandi
           </label>
@@ -447,7 +418,7 @@ export default function LoginClient({
            {daftar.map((a) => (
             <span
              key={a.email}
-             className="inline-flex items-center gap-1 rounded-full border border-shell-line bg-shell-card/70 px-2.5 py-1 text-xs font-medium text-shell-ink-soft transition hover:border-shell-primary/50 hover:text-shell-primary-strong  "
+             className="inline-flex items-center gap-1 rounded-full border border-shell-line bg-shell-card/70 px-2.5 py-1 text-xs font-medium text-shell-ink-soft transition hover:border-shell-primary/50 hover:text-shell-primary-strong"
             >
              <button
               type="button"
@@ -488,7 +459,7 @@ export default function LoginClient({
           onChange={(e) => setIngatSandi(e.target.checked)}
           className="mt-0.5 size-3.5 rounded accent-shell-primary"
          />
-         <span className="text-xs leading-relaxed font-medium text-shell-muted ">
+         <span className="text-xs leading-relaxed font-medium text-shell-muted">
           Ingat saya{" "}
           <span className="text-shell-muted">
            (tidak disarankan bila perangkat dipakai umum)
@@ -506,7 +477,7 @@ export default function LoginClient({
         <button
          type="submit"
          disabled={isPending}
-         className="group mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-shell-primary via-shell-primary-strong to-shell-cyan px-4 py-3.5 font-bold text-white shadow-lg shadow-shell-primary/25 transition-all duration-200 hover:from-shell-primary-strong hover:to-shell-cyan active:scale-[0.99] focus:ring-2 focus:ring-shell-primary focus:ring-offset-2 focus:outline-none focus:ring-offset-shell disabled:cursor-not-allowed disabled:opacity-70 "
+         className="group mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-shell-primary px-4 py-3.5 font-bold text-white shadow-lg shadow-shell-primary/25 transition-all duration-200 active:scale-[0.99] focus:ring-2 focus:ring-shell-primary focus:ring-offset-2 focus:outline-none focus:ring-offset-shell disabled:cursor-not-allowed disabled:opacity-70"
         >
          <span>
           {isPending ? "Memverifikasi..." : "Masuk ke Dashboard"}
@@ -519,8 +490,8 @@ export default function LoginClient({
         </button>
        </motion.form>
 
-       <div className="mt-8 border-t border-shell-line pt-6 text-center ">
-        <p className="text-xs text-shell-muted ">
+       <div className="mt-8 border-t border-shell-line pt-6 text-center">
+        <p className="text-xs text-shell-muted">
          Belum mendaftarkan warung? Akun dibuat oleh pemilik melalui
          menu{" "}
          <span className="font-bold text-shell-primary-strong">
@@ -557,7 +528,7 @@ export default function LoginClient({
        <div className="text-xs font-bold text-shell-ink">
         Gagal masuk
        </div>
-       <div className="text-[11px] text-shell-ink-soft ">
+       <div className="text-[11px] text-shell-ink-soft">
         {state.error}
        </div>
       </div>

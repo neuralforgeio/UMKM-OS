@@ -115,7 +115,7 @@ export function SidebarUser({
   return (
     <div
       ref={rootRef}
-      className={`border-t border-shell-sidebar-line px-3 py-3 ${
+      className={`border-t border-shell-line px-3 py-3 ${
         collapsed ? "lg:px-0" : ""
       }`}
     >
@@ -139,15 +139,15 @@ export function SidebarUser({
       >
         <UserAvatar user={user} className="h-9 w-9 text-xs" />
         <span className={`min-w-0 flex-1 ${sembunyiText}`}>
-          <span className="block truncate text-[11px] font-bold leading-tight text-shell-sidebar-ink">
+          <span className="block truncate text-[11px] font-bold leading-tight text-shell-ink">
             {nama}
           </span>
-          <span className="mt-0.5 block truncate text-[10px] leading-tight text-shell-sidebar-muted">
+          <span className="mt-0.5 block truncate text-[10px] leading-tight text-shell-muted">
             {roleLabelOf(user.role)}
           </span>
         </span>
         <ChevronUp
-          className={`h-4 w-4 shrink-0 text-shell-sidebar-muted transition-transform ${
+          className={`h-4 w-4 shrink-0 text-shell-muted transition-transform ${
             open ? "rotate-180" : ""
           } ${sembunyiText}`}
         />
