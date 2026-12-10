@@ -1,9 +1,6 @@
-package backup
+//go:build !windows
 
-// flock_test.go: kunci lintas proses untuk tes DB sungguhan.
-// syscall.Flock hanya di platform unix; di Windows skrip hanya
-// memakai satu proses tes sekalian (runner pemilik menjalankan
-// selftest tunggal), jadi fallback no-op cukup.
+package backup
 
 import (
 	"os"

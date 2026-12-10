@@ -216,3 +216,11 @@ func DbFailoverAfterFails() int { return GetInt("DB_FAILOVER_AFTER_FAILS", 3) }
 // versi tua. Default 300 detik = 5 menit — jendela data-hilang paling
 // buruk dibatasi 5 menit; 0 = penyegaran dimatikan (perilaku lama).
 func DbRefreshSeconds() int { return GetInt("DB_REFRESH_SECONDS", 300) }
+
+// GoogleOAuthClientID: Client ID Google OAuth untuk login/tautan akun
+// Google (kosong bila fitur login Google tidak diaktifkan).
+func GoogleOAuthClientID() string { return Get("GOOGLE_CLIENT_ID", "") }
+
+// AppleOAuthClientID: Client ID Apple OAuth untuk login/tautan akun
+// Apple (kosong bila fitur login Apple tidak diaktifkan).
+func AppleOAuthClientID() string { return Get("APPLE_CLIENT_ID", "") }

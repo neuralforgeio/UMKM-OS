@@ -20,7 +20,7 @@ func TestKirimSinyalDiriSendiriDitolak(t *testing.T) {
 	if err := KirimSinyal(1, int(syscall.SIGKILL)); err == nil {
 		t.Fatal("pid 1 seharusnya ditolak")
 	}
-	if err := KirimSinyal(99999, int(syscall.SIGUSR1)); err == nil {
+	if err := KirimSinyal(99999, 10); err == nil {
 		t.Fatal("sinyal di luar TERM/INT/KILL seharusnya ditolak")
 	}
 }
