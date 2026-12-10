@@ -72,6 +72,11 @@ func main() {
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/version", handler.Version)
 		api.Post("/auth/login", handler.Login)
+		// OAuth Login hanya boleh dipanggil oleh server frontend. Browser tidak boleh mengakses endpoint ini secara langsung
+		api.Group(func(oAuthAPI chi.Router) {
+			oAuthAPI.Use(middleware.RequireInternalKey)
+			oAuthAPI.Post("/auth/oauth/login", handler.OAuthLogin)
+		})
 
 		// ERA GO MURNI — pintu OSCAR + ramalan untuk gateway
 		// frontend Next.js (X-Internal-Key; kontrak JSON sama
@@ -119,6 +124,24 @@ func main() {
 
 			priv.Get("/auth/me", handler.Me)
 			priv.Post("/auth/change-password", handler.ChangePassword)
+			priv.Group(func(oauthPrivate chi.Router) {
+				oauthPrivate.Use(middleware.RequireInternalKey)
+
+				oauthPrivate.Get(
+					"/auth/oauth/identities",
+					handler.ListOAuthIdentities,
+				)
+
+				oauthPrivate.Post(
+					"/auth/oauth/link",
+					handler.LinkOAuthIdentity,
+				)
+
+				oauthPrivate.Delete(
+					"/auth/oauth/link",
+					handler.UnlinkOAuthIdentity,
+				)
+			})
 			// v2.7.4: GET /auth/switch-accounts DICABUT — daftar
 			// ganti akun kembali LOKAL per perangkat (laporan
 			// pemilik v1.1.9: hanya akun yang pernah login di

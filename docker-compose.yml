@@ -149,6 +149,10 @@ services:
       # dipakai backend untuk akun developer-nya (login konsol dev).
       DEVELOPER_EMAIL: ${DEV_SEED_EMAIL:-}
       DEVELOPER_PASSWORD: ${DEV_SEED_PASSWORD:-}
+      # ID client provider adalah audience yang diverifikasi oleh Go.
+      # Client Secret dan Apple private key/JWT hanya berada di frontend.
+      GOOGLE_CLIENT_ID: ${AUTH_GOOGLE_ID:-}
+      APPLE_CLIENT_ID: ${AUTH_APPLE_ID:-}
       LOG_DIR: logs
       # ===== ERA GO MURNI: OSCAR + AI Developer (eks layanan Python) =====
       # Konfigurasi LLM (env adalah fallback; llm_config.json di volume
@@ -233,9 +237,14 @@ services:
       API_URL: http://backend:8080
       BACKEND_URL: http://backend:8080
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
       AUTH_TRUST_HOST: "true"
-      # Gerbang antar-layanan OSCAR (harus SAMA dengan service backend
-      # di atas — default mewarisi AUTH_SECRET root).
+      # Kredensial OAuth hanya dipasang ke server Next.js, tidak ke browser.
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+      AUTH_APPLE_ID: ${AUTH_APPLE_ID:-}
+      AUTH_APPLE_SECRET: ${AUTH_APPLE_SECRET:-}
+      # Gerbang antar-layanan (nilainya harus sama dengan backend).
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-${AUTH_SECRET}}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"

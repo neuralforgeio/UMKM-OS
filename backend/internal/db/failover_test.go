@@ -1,3 +1,4 @@
+//go:build !windows
 package db
 
 // Tes SALINAN DATABASE (run-7) — dua node PostgreSQL SUNGGUHAN:

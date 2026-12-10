@@ -261,6 +261,7 @@ var Pernyataan = []string{
 	// aktif, konsol dev juga melihat kota asal IP publik. Baris lama
 	// tetap NULL = tampil "—" (tidak bisa direkonstruksi).
 	`ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS ip TEXT`,
+
 	// ===== 15) Tabel dbheartbeat (run-7; resmi jadi migrasi sejak 2.1.1) =====
 	// Riwayat perpindahan node aktif (failover / sinkron balik). Sebelumnya
 	// tabel ini hanya dibuat runtime oleh failover - berakibat dump lama
@@ -296,6 +297,7 @@ var Pernyataan = []string{
     )`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_active ON sessions(expires_at) WHERE revoked_at IS NULL`,
+
 	// flags = saklar fitur RUNTIME: developer menyalakan/mematikan
 	// fitur tertentu tanpa restart container; nilai dibaca tiap
 	// permintaan sehingga efeknya instan dan bertahan di dump.
@@ -305,6 +307,7 @@ var Pernyataan = []string{
         updated_by BIGINT REFERENCES users(id),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+
 	// settings = registri pengaturan TERDAFTAR (kunci yang dikenal
 	// aplikasi + tipe + nilai): env tetap fallback, tapi nilai DB
 	// menang sehingga developer bisa menyetel tanpa membangun ulang
@@ -316,6 +319,27 @@ var Pernyataan = []string{
         updated_by BIGINT REFERENCES users(id),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+
+	// Identitas provider disimpan terpisah dari akun internal.
+	// Subject adalah ID stabil yang diterbitkan provider, bukan email.
+	`CREATE TABLE IF NOT EXISTS user_identities (
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL CHECK (provider IN ('google', 'apple')),
+        subject TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (provider, subject),
+        UNIQUE (user_id, provider)
+    )`,
+
+	// Kolom tambahan untuk menyimpan snapshot profil dari OAuth provider.
+	// IF NOT EXISTS menjaga migrasi aman ketika dijalankan berulang.
+	`ALTER TABLE user_identities
+        ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT ''`,
+
+	`ALTER TABLE user_identities
+        ADD COLUMN IF NOT EXISTS picture_url TEXT NOT NULL DEFAULT ''`,
 }
 
 // TabelSet: nama seluruh tabel APLIKASI yang dibuat Pernyataan di atas
@@ -342,7 +366,7 @@ func TabelSet() map[string]bool {
 // namaTabelDariDDL: ekstraksi nama tabel dari CREATE TABLE / DROP TABLE.
 // Komentar di dalam pernyataan diabaikan (pencarian literal prefiks
 // pernyataan, bukan parser penuh — DDL kita ditulis sendiri dan bentuk
-// prefiksnya selalu "CREATE TABLE IF NOT EXISTS <nama> (").
+// prefiksnya selalu "CREATE TABLE IF NOT EXISTS <nama> (".
 func namaTabelDariDDL(stmt string) (string, bool) {
 	for _, prefiks := range []string{"CREATE TABLE IF NOT EXISTS ", "CREATE TABLE "} {
 		if sisa, ok := strings.CutPrefix(stmt, prefiks); ok {
@@ -396,6 +420,7 @@ func KolomDiharapkan() map[string][]string {
 			}
 			continue
 		}
+
 		sisa, ok := strings.CutPrefix(stmt, "ALTER TABLE ")
 		if !ok {
 			continue
